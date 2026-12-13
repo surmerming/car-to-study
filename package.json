@@ -1,0 +1,18 @@
+{
+  "name": "car-to-study",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "福宝车展：40 种车真实图鉴 + three.js 3D 展台（单文件静态站）",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "preview": "node scripts/serve.mjs --port 4173",
+    "build": "node scripts/pack.mjs",
+    "check": "node --check scripts/serve.mjs && node --check scripts/pack.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@11.6.0"
+}

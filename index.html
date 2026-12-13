@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>小小车展 · 汽车大家族</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" />
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" />
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%,#111a30 0%,#070a12 55%,#04060b 100%);
+    color:#e9efff;
+    font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    overflow:hidden;
+  }
+  #app{position:relative;width:100vw;height:100dvh;overflow:hidden}
+  #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #c:active{cursor:grabbing}
+  .hud{position:absolute;z-index:5}
+
+  /* ===== 顶部标题 ===== */
+  .head{top:0;left:0;padding:20px 24px;display:flex;gap:12px;align-items:center;pointer-events:none}
+  .head .badge{
+    width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:23px;
+    background:linear-gradient(150deg,#3f7cff,#2540c0);
+    box-shadow:0 12px 30px rgba(50,100,255,.38),inset 0 1px rgba(255,255,255,.35);
+  }
+  .head h1{font-size:21px;font-weight:900;letter-spacing:.08em;line-height:1.2}
+  .head p{font-size:11px;color:#8ba0c6;margin-top:4px;letter-spacing:.16em}
+
+  /* ===== 左侧车型信息 ===== */
+  .info{
+    left:24px;top:50%;transform:translateY(-50%);width:326px;max-height:calc(100dvh - 190px);
+    padding:20px 20px 18px;border-radius:22px;overflow:auto;scrollbar-width:none;
+    background:rgba(13,19,33,.66);border:1px solid rgba(120,160,255,.16);
+    backdrop-filter:blur(18px) saturate(140%);box-shadow:0 24px 60px rgba(0,0,0,.5);
+  }
+  .info::-webkit-scrollbar{display:none}
+  .info .row{display:flex;align-items:baseline;gap:9px}
+  .info h2{font-size:25px;font-weight:900;letter-spacing:.02em}
+  .info .en{font-size:11px;color:#7f95bd;letter-spacing:.18em;text-transform:uppercase}
+  .info .tag{margin-top:11px;font-size:13px;line-height:1.8;color:#cfdcf4}
+  .info .blk{margin-top:14px;padding-top:13px;border-top:1px solid rgba(120,160,255,.12)}
+  .info .blk b{display:block;font-size:10px;letter-spacing:.22em;color:#6f88b6;font-weight:700;margin-bottom:6px}
+  .info .blk p{font-size:12.5px;line-height:1.8;color:#b9cbe8}
+  .info ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+  .info li{position:relative;padding-left:14px;font-size:12.5px;line-height:1.7;color:#b9cbe8}
+  .info li::before{content:"";position:absolute;left:1px;top:8px;width:4px;height:4px;border-radius:50%;background:#4f8cff}
+
+  /* ===== 右侧机位 ===== */
+  .angles{right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px}
+  .chip{
+    appearance:none;font-family:inherit;cursor:pointer;white-space:nowrap;
+    border:1px solid rgba(120,160,255,.16);background:rgba(13,19,33,.62);color:#c6d6f2;
+    border-radius:12px;padding:9px 13px;font-size:12px;letter-spacing:.04em;
+    backdrop-filter:blur(12px);transition:background .18s,border-color .18s,color .18s,transform .18s;
+  }
+  .chip:hover{border-color:rgba(120,160,255,.45);color:#fff;background:rgba(30,48,86,.78)}
+  .chip:active{transform:scale(.96)}
+  .chip.on{
+    background:linear-gradient(140deg,#3f7cff,#2540c0);border-color:transparent;color:#fff;
+    box-shadow:0 8px 22px rgba(50,100,255,.42);
+  }
+
+  /* ===== 右上工具 ===== */
+  .tools{right:22px;top:20px;display:flex;gap:7px}
+  .tools .chip{padding:8px 12px}
+
+  /* ===== 底部车型条 ===== */
+  .cars{
+    left:50%;bottom:22px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(9,auto);
+    justify-content:center;column-gap:6px;row-gap:5px;padding:7px;
+    border-radius:16px;background:rgba(9,14,25,.72);border:1px solid rgba(120,160,255,.14);
+    backdrop-filter:blur(16px);max-width:min(960px, calc(100vw - 460px));overflow-x:auto;scrollbar-width:none;
+    box-shadow:0 16px 40px rgba(0,0,0,.45);
+  }
+  .cars::-webkit-scrollbar{display:none}
+  .cars .chip{display:flex;align-items:center;gap:6px;border-radius:11px;padding:8px 12px}
+  .cars .chip .ico{font-size:14px;line-height:1}
+
+  /* ===== 车壳开合按钮 ===== */
+  .parts{
+    left:50%;transform:translateX(-50%);bottom:126px;display:none;gap:8px;
+    padding:7px;border-radius:15px;background:rgba(9,14,25,.7);
+    border:1px solid rgba(120,160,255,.16);backdrop-filter:blur(16px);
+    box-shadow:0 14px 34px rgba(0,0,0,.42);
+  }
+  .parts.on{display:flex}
+  .parts .chip{display:flex;align-items:center;gap:7px;padding:9px 14px;font-size:12.5px;font-weight:700}
+  .parts .chip .ico{font-size:15px;line-height:1}
+
+  /* ===== 提示 ===== */
+  .hint{
+    right:24px;bottom:26px;font-size:11px;letter-spacing:.08em;
+    color:#5f7396;pointer-events:none;opacity:.9;
+  }
+
+
+  /* ===== 真实图鉴 ===== */
+  .gbtn{position:absolute;left:24px;bottom:26px;z-index:6;padding:11px 16px;font-size:12.5px;font-weight:700}
+  .gal{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;padding:22px 24px 8px;
+       background:rgba(5,8,15,.95);backdrop-filter:blur(20px)}
+  .gal.show{display:flex}
+  .galTop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px;flex:0 0 auto}
+  .galTop h2{font-size:21px;font-weight:900;letter-spacing:.06em}
+  .galTop p{font-size:11.5px;color:#8ba0c6;margin-top:5px;letter-spacing:.06em}
+  .galFilter{display:flex;gap:8px;overflow:auto;flex:0 0 auto;padding:0 0 12px;max-width:1150px;width:100%;margin:0 auto}
+  .galFilter::-webkit-scrollbar{display:none}
+  .galFilter .chip{flex:0 0 auto;padding:7px 13px;font-size:12px;border-radius:999px}
+  .galGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px;overflow:auto;
+           padding-bottom:26px;width:100%;max-width:1150px;margin:0 auto;
+           flex:1 1 auto;min-height:0;align-content:start;grid-auto-rows:min-content}
+  .gcard{position:relative;border:1px solid rgba(120,160,255,.16);border-radius:18px;overflow:hidden;
+         background:#0b111d;cursor:pointer;padding:0;display:block;text-align:left;font-family:inherit;
+         transition:border-color .2s,transform .2s}
+  .gcard:hover{border-color:rgba(120,160,255,.5);transform:translateY(-3px)}
+  .gcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+  .gcard .cap{position:static;padding:11px 14px 13px;background:#0c1220;border-top:1px solid rgba(120,160,255,.12)}
+  .gcard .cap b{display:block;font-size:16px;font-weight:900;color:#eef4ff}
+  .gcard .cap span{display:block;margin-top:2px;font-size:10px;color:#8ba0c6;letter-spacing:.14em;text-transform:uppercase}
+
+  .gdet{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;padding:18px 20px 18px;
+        background:rgba(3,6,12,.97);backdrop-filter:blur(20px)}
+  .gdet.show{display:flex}
+  .gdet .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:0 0 auto;margin-bottom:12px}
+  .gdet img{width:100%;flex:1 1 auto;min-height:0;max-height:62dvh;object-fit:contain;border-radius:16px;background:#080c15}
+  .gdetTxt{flex:0 0 auto;max-height:46dvh;overflow:auto;padding:16px 4px 4px}
+  .gdetTxt .row{display:flex;align-items:baseline;gap:10px}
+  .gdetTxt h2{font-size:24px;font-weight:900}
+  .gdetTxt .en{font-size:10.5px;color:#7f95bd;letter-spacing:.18em;text-transform:uppercase}
+  .gdetTxt .tag{margin-top:8px;font-size:13px;line-height:1.8;color:#cfdcf4}
+  .gdetTxt ul{list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:6px}
+  .gdetTxt li{position:relative;padding-left:15px;font-size:12.5px;line-height:1.7;color:#b9cbe8}
+  .gdetTxt li::before{content:"";position:absolute;left:1px;top:8px;width:4px;height:4px;border-radius:50%;background:#4f8cff}
+  .gdetTxt .acts{margin-top:14px;display:flex;gap:8px}
+  .gdet > img{max-height:50dvh}
+  .gsw{flex:0 0 auto;margin-top:auto;padding-top:8px;border-top:1px solid rgba(120,160,255,.12)}
+  .gswNav{display:flex;align-items:center;justify-content:center;gap:14px}
+  .gswArrow{width:36px;height:36px;flex:0 0 auto;border-radius:50%;cursor:pointer;
+            border:1px solid rgba(120,160,255,.26);background:rgba(14,22,40,.92);color:#dbe7ff;
+            font-size:19px;line-height:1;display:grid;place-items:center;transition:.16s}
+  .gswArrow:hover{border-color:rgba(120,160,255,.6);color:#fff;background:rgba(26,40,70,.95)}
+  .gswArrow:active{transform:scale(.94)}
+  .gswPill{display:flex;align-items:center;justify-content:center;gap:10px;min-width:168px;
+           padding:8px 16px;border-radius:999px;border:1px solid rgba(120,160,255,.26);
+           background:rgba(16,26,48,.92)}
+  .gswPill b{font-size:15px;font-weight:900;letter-spacing:.03em;color:#eef4ff;white-space:nowrap}
+  .gswPill button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;color:#8fb6ff;padding:2px}
+  .gdetTools{display:flex;gap:8px;align-items:center}
+  .gswBar{height:3px;width:min(420px,calc(100% - 32px));margin:6px auto 0;border-radius:2px;
+          background:rgba(120,160,255,.14);overflow:hidden}
+  .gswBar i{display:block;height:100%;width:0;border-radius:2px;
+            background:linear-gradient(90deg,#4f8cff,#8fc0ff)}
+  .gswStrip{display:flex;gap:8px;overflow-x:auto;padding:10px 22px 6px;scroll-behavior:smooth}
+  .gswStrip::-webkit-scrollbar{display:none}
+  .gswThumb{flex:0 0 auto;width:64px;height:48px;padding:0;border-radius:11px;overflow:hidden;cursor:pointer;
+            border:2px solid transparent;background:#0a1120;opacity:.5;transition:.18s}
+  .gswThumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .gswThumb.on{border-color:#6fa2ff;opacity:1;transform:translateY(-2px)}
+
+  @media (max-width:900px){
+    .head{padding:14px 16px}
+    .head h1{font-size:17px}
+    .head p{display:none}
+    .head .badge{width:34px;height:34px;font-size:17px}
+    .head .badge{width:38px;height:38px;font-size:19px;border-radius:12px}
+    .tools{right:10px;top:12px;gap:5px;flex-wrap:wrap;width:172px;justify-content:flex-end}
+    .tools .chip{padding:6px 8px;font-size:10.5px}
+    .gbtn{left:12px;top:88px;bottom:auto;padding:8px 11px;font-size:11.5px}
+    .gal{padding:16px 12px 6px}
+    .galGrid{grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
+    .gcard .cap{padding:8px 10px 10px}
+    .gcard .cap b{font-size:14px}
+    .gcard .cap span{font-size:8.5px}
+    .gdet > img{max-height:42dvh}
+    .gdetTxt{max-height:32dvh;padding-top:10px}
+    .gdetTxt h2{font-size:20px}
+    .gswStrip{padding:8px 16px 4px;gap:7px}
+    .gswThumb{width:52px;height:40px}
+    .gswPill{min-width:130px;padding:7px 13px}
+    .angles{
+      left:122px;right:12px;top:88px;transform:none;flex-direction:row;gap:6px;
+      overflow-x:auto;scrollbar-width:none;padding-bottom:2px;
+    }
+    .angles::-webkit-scrollbar{display:none}
+    .angles .chip{padding:7px 10px;font-size:11px}
+    .info{
+      left:12px;right:12px;bottom:96px;top:auto;transform:none;width:auto;
+      max-height:36dvh;padding:15px 16px;border-radius:18px;
+    }
+    .info h2{font-size:20px}
+    .info .tag{font-size:12px;margin-top:8px}
+    .info .blk{margin-top:10px;padding-top:10px}
+    .info .blk.pc{display:none}
+    .cars{display:flex;max-width:calc(100vw - 24px);bottom:14px;flex-wrap:nowrap;justify-content:flex-start}
+    .cars .chip{padding:7px 10px;font-size:11px}
+    .parts{bottom:70px;gap:5px;padding:5px}
+    .parts .chip{padding:7px 9px;font-size:10.5px;gap:4px}
+    .parts .chip .ico{font-size:12px}
+    .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <header class="hud head">
+    <div class="badge"><span>🚗</span></div>
+    <div>
+      <h1>小小车展</h1>
+      <p>汽车大家族 · 转一转 看一看</p>
+    </div>
+  </header>
+
+  <section class="hud info" id="info">
+    <div class="row"><h2 id="carName">轿车</h2><span class="en" id="carEn">Sedan</span></div>
+    <p class="tag" id="carTag"></p>
+    <div class="blk"><b>怎么认</b><p id="carShape"></p></div>
+    <div class="blk"><b>看这里</b><ul id="carSpots"></ul></div>
+    <div class="blk pc"><b>现实中的它</b><p id="carReal"></p></div>
+  </section>
+
+  <div class="hud angles" id="angleBar"></div>
+
+  <div class="hud tools">
+    <button class="chip on" id="btnSpin"><span>自动旋转</span></button>
+    <button class="chip" id="btnColor"><span>换颜色</span></button>
+    <button class="chip" id="btnSpeak"><span>读给我听</span></button>
+    <button class="chip" id="btnTour"><span>巡演</span></button>
+  </div>
+
+  <div class="hud parts" id="partBar"></div>
+
+  <div class="hud cars" id="carBar"></div>
+  <div class="hud hint"><span>按住拖动车子可以自己转</span></div>
+
+  <button class="chip gbtn" id="btnGallery"><span>📷 真实图鉴</span></button>
+
+  <div class="gal" id="gal">
+    <div class="galTop">
+      <div><h2>真实图鉴</h2><p>40 种车 · 按类别看，点一张看大图</p></div>
+      <button class="chip" id="galClose"><span>关闭</span></button>
+    </div>
+    <div class="galFilter" id="galFilter"></div>
+    <div class="galGrid" id="galGrid"></div>
+  </div>
+
+  <div class="gdet" id="gdet">
+    <div class="bar">
+      <button class="chip" id="gdetBack"><span>← 返回图鉴</span></button>
+      <div class="gdetTools">
+        <button class="chip on" id="gAuto"><span>⏸ 自动播放</span></button>
+        <button class="chip on" id="gdetSpeak"><span>🔊 读给我听</span></button>
+      </div>
+    </div>
+    <img id="gdetImg" alt="" />
+    <div class="gdetTxt">
+      <div class="row"><h2 id="gdetName">警车</h2><span class="en" id="gdetEn">Police Car</span></div>
+      <p class="tag" id="gdetTag"></p>
+      <ul id="gdetSpots"></ul>
+    </div>
+    <div class="gsw">
+      <div class="gswNav">
+        <button class="gswArrow" id="gPrev" aria-label="上一辆">‹</button>
+        <div class="gswPill"><b id="gswName">—</b><button id="gswSpk" aria-label="朗读">🔊</button></div>
+        <button class="gswArrow" id="gNext" aria-label="下一辆">›</button>
+      </div>
+      <div class="gswBar"><i id="gswProg"></i></div>
+      <div class="gswStrip" id="gswStrip"></div>
+    </div>
+  </div>
+
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://fastly.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://fastly.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+/* =========================================================
+   1. 车型数据（尺寸单位：米，坐标：x 前后，y 上下，z 左右）
+   ========================================================= */
+const CARS = [
+  {
+    key:'sedan', name:'轿车', en:'Sedan', icon:'🚗', color:'#2f6fd0',
+    model:'assets/models/sedan_open.glb',
+    tag:'马路上最常见的小汽车，爸爸妈妈上班、买菜都开它。',
+    shape:'车头、坐人的车厢、车尾，分得清清楚楚，像三块积木接在一起。',
+    spots:['发动机盖是一块长长的平板','前后各一排门，一共四个门','车尾有个单独的行李箱，能装好多东西'],
+    real:'丰田卡罗拉 · 大众朗逸 · 比亚迪秦PLUS · 奔驰S级',
+    W:1.84, H:1.40, axles:[1.42,-1.45], wheelR:0.32, wheelW:0.23, lightY:0.74,
+    points:[[2.28,0.26],[2.32,0.56],[2.20,0.74],[1.40,0.83],[0.86,0.88],[-0.08,1.38],[-0.86,1.36],[-1.52,0.96],[-2.14,0.92],[-2.30,0.66],[-2.28,0.26]],
+    windows:[[[0.56,0.97],[-0.06,1.30],[-0.80,1.28],[-1.38,1.00]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.46,0.99,1.29],
+    boxes:[]
+  },
+  {
+    key:'hatch', name:'两厢车', en:'Hatchback', icon:'🚙', color:'#2ec4a6',
+    tag:'短短的、圆滚滚的，在城里钻来钻去最灵活。',
+    shape:'屁股是斜着溜下去的，没有单独的小尾巴，所以叫"两厢"。',
+    spots:['车身短，一把方向就能掉头','后备箱和车厢是连在一起的一整块','后门一掀就开，像个大柜子'],
+    real:'大众高尔夫 · 本田飞度 · 五菱缤果 · MINI',
+    W:1.72, H:1.44, axles:[1.18,-1.22], wheelR:0.30, wheelW:0.21, lightY:0.72,
+    points:[[1.84,0.30],[1.86,0.60],[1.74,0.78],[1.10,0.84],[0.66,0.88],[-0.28,1.44],[-1.34,1.42],[-1.70,1.14],[-1.80,0.78],[-1.78,0.30]],
+    windows:[[[0.42,0.95],[-0.24,1.34],[-1.24,1.32],[-1.60,1.00]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.52,0.97,1.33],
+    boxes:[]
+  },
+  {
+    key:'suv', name:'SUV', en:'SUV', icon:'🚐', color:'#3d8f4e',
+    tag:'又高又大，能装人、能装行李，还能走烂路。',
+    shape:'车顶高、底盘高，四个轮子也大，看起来很壮。',
+    spots:['坐进去像坐小凳子，看得远','后备箱特别大，能塞下自行车','车顶还有两根行李架'],
+    real:'特斯拉Model Y · 问界M9 · 理想L9 · 路虎卫士',
+    W:1.96, H:1.78, axles:[1.52,-1.55], wheelR:0.38, wheelW:0.26, lightY:0.86,
+    points:[[2.36,0.44],[2.40,0.80],[2.30,1.02],[1.46,1.10],[0.98,1.14],[-0.10,1.74],[-1.60,1.74],[-2.08,1.18],[-2.30,1.06],[-2.34,0.44]],
+    windows:[[[0.62,1.20],[-0.10,1.64],[-1.52,1.64],[-2.00,1.14]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.74,1.22,1.63],
+    boxes:[
+      {s:[1.30,0.07,0.09],p:[-0.85,1.75,0.70],m:'dark'},
+      {s:[1.30,0.07,0.09],p:[-0.85,1.75,-0.70],m:'dark'}
+    ]
+  },
+  {
+    key:'van', name:'MPV', en:'MPV / Van', icon:'🚌', color:'#e8ecf2',
+    tag:'一家老小出门的"移动客厅"，能坐七个人。',
+    shape:'像一块面包，车头很短，车厢一直方到尾巴。',
+    spots:['侧滑门往旁边滑开，不占地方','第二排是两个"大沙发"','车顶高，小朋友站着都不碰头'],
+    real:'丰田埃尔法 · 别克GL8 · 腾势D9 · 极氪009',
+    W:1.92, H:1.95, axles:[1.62,-1.58], wheelR:0.34, wheelW:0.24, lightY:0.92,
+    points:[[2.44,0.40],[2.47,0.80],[2.24,1.12],[0.66,1.90],[-2.12,1.90],[-2.36,1.72],[-2.40,0.40]],
+    windows:[[[2.02,1.22],[0.72,1.78],[-2.06,1.78],[-2.30,1.22]]],
+    windshieldEdge:[2,3],
+    rearEdge:[5,6],
+    boxes:[]
+  },
+  {
+    key:'sports', name:'跑车', en:'Sports Car', icon:'🏎️', color:'#e63946',
+    tag:'又低又扁，天生就是为了"快"。',
+    shape:'车身几乎贴着地面，车顶只到大人腰那么高。',
+    spots:['只有两个门，只能坐两个人','轮子又宽又大，抓地更牢','车尾常常有个"小翅膀"叫尾翼'],
+    real:'法拉利296 · 兰博基尼Temerario · 保时捷911 · 仰望U9',
+    model:'assets/models/sports.glb',
+    W:1.98, H:1.30, axles:[1.38,-1.42], wheelR:0.34, wheelW:0.30, lightY:0.50,
+    points:[[2.20,0.22],[2.24,0.44],[2.12,0.62],[0.80,0.72],[0.14,1.18],[-0.72,1.20],[-1.44,0.96],[-2.02,0.88],[-2.20,0.58],[-2.18,0.22]],
+    windows:[[[0.44,0.80],[-0.02,1.08],[-0.70,1.10],[-1.28,0.86]]],
+    windshieldEdge:[3,4],
+    rearEdge:[5,6],
+    boxes:[
+      {s:[0.34,0.05,1.46],p:[-2.02,0.98,0],m:'paint'},
+      {s:[0.06,0.22,0.06],p:[-1.98,0.86,0.55],m:'dark'},
+      {s:[0.06,0.22,0.06],p:[-1.98,0.86,-0.55],m:'dark'}
+    ]
+  },
+  {
+    key:'convertible', name:'敞篷车', en:'Convertible', icon:'🚘', color:'#f2f0ea',
+    tag:'没有车顶，开着它能吹到风、抬头看见天。',
+    shape:'头顶是空的，只剩一块斜斜的挡风玻璃。',
+    spots:['顶上一整块铁皮都没有了','座位后面有一圈"浴缸边"','下雨时可以变出一个软顶来'],
+    real:'马自达MX-5 · 宝马Z4 · 保时捷718 Boxster · 法拉利Roma Spider',
+    model:'assets/models/convertible.glb',
+    W:1.86, H:1.20, axles:[1.36,-1.40], wheelR:0.33, wheelW:0.26, lightY:0.58,
+    points:[[2.20,0.26],[2.24,0.50],[2.12,0.70],[0.80,0.80],[0.40,0.96],[-1.78,0.98],[-2.16,0.92],[-2.20,0.34]],
+    windows:[],
+    windshieldFree:[[0.80,0.82],[0.36,1.28]],
+    rearGlass:null,
+    boxes:[
+      {s:[0.05,0.05,1.55],p:[0.36,1.28,0],m:'paint'},
+      {s:[0.06,0.34,0.06],p:[0.40,1.12,0.76],m:'paint'},
+      {s:[0.06,0.34,0.06],p:[0.40,1.12,-0.76],m:'paint'}
+    ]
+  },
+  {
+    key:'pickup', name:'皮卡', en:'Pickup', icon:'🛻', color:'#f4a300',
+    tag:'前面坐人，后面拉货，农场和工地的好帮手。',
+    shape:'车头是驾驶室，车尾是一个没有盖子的大斗。',
+    spots:['后面的大斗能装冰箱、木头和自行车','底盘很高，轮子特别大','车身很长，比一般轿车长一截'],
+    real:'福特F-150 · 丰田海拉克斯 · 长城炮 · 特斯拉Cybertruck',
+    model:'assets/models/pickup.glb',
+    W:2.02, H:1.86, axles:[1.72,-1.72], wheelR:0.40, wheelW:0.28, lightY:0.88,
+    points:[[2.70,0.46],[2.73,0.86],[2.58,1.08],[1.10,1.14],[0.48,1.82],[-0.74,1.84],[-0.84,1.12],[-2.62,1.08],[-2.70,0.98],[-2.72,0.46]],
+    windows:[[[0.80,1.22],[0.44,1.72],[-0.66,1.72],[-0.72,1.22]]],
+    windshieldEdge:[3,4],
+    rearEdge:[5,6],
+    boxes:[
+      {s:[1.68,0.06,1.74],p:[-1.75,1.10,0],m:'dark'}
+    ]
+  },
+  {
+    key:'bus', name:'公交车', en:'Bus', icon:'🚍', color:'#ffc61a',
+    tag:'一次能装几十个人的"大长车"。',
+    shape:'一个又长又高的大方盒子，身上两排大窗户。',
+    spots:['车门又宽又高，一次能上好几个人','车里有拉手和很多很多座位','车头有一块写着终点站的牌子'],
+    real:'宇通客车 · 比亚迪K9 · 伦敦双层巴士',
+    model:'assets/models/bus.glb',
+    W:2.52, H:3.20, axles:[-3.50,3.60], wheelR:0.55, wheelW:0.34, lightY:0.86,
+    points:[[-5.78,0.44],[-5.82,1.05],[-5.78,2.90],[-5.66,3.06],[5.66,3.06],[5.78,2.90],[5.82,1.05],[5.78,0.44]],
+    windows:[[[5.30,1.95],[5.20,2.70],[-5.20,2.70],[-5.34,1.95]]],
+    windshieldEdge:[1,2],
+    rearGlass:null,
+    boxes:[
+      {s:[0.06,0.22,1.30],p:[5.79,2.72,0],m:'dark'},
+      {s:[0.95,2.15,0.05],p:[3.95,1.42,1.34],m:'dark'},
+      {s:[0.95,2.15,0.05],p:[-1.60,1.42,1.34],m:'dark'},
+      {s:[0.95,2.15,0.05],p:[-1.60,1.42,-1.34],m:'dark'}
+    ]
+  },
+  {
+    key:'fire', name:'消防车', en:'Fire Truck', icon:'🚒', color:'#d62828',
+    tag:'红红的、响着警笛，冲去灭火的英雄车。',
+    shape:'方方正正的大箱子，车顶架着长长的梯子。',
+    spots:['全身都是红色，跑得最快的车要让路','车顶的云梯能伸得很长很长','车里装着水罐、水带和各种工具'],
+    model:'assets/models/fire_truck.glb',
+    real:'斯堪尼亚底盘消防车 · 奔驰Atego消防车 · 沃尔沃FMX消防车',
+    W:2.50, H:2.95, axles:[2.95,-2.55], wheelR:0.50, wheelW:0.34, lightY:0.95,
+    points:[[4.60,0.48],[4.62,1.22],[4.56,2.52],[4.38,2.70],[2.36,2.70],[2.36,2.92],[-4.34,2.92],[-4.40,2.70],[-4.46,1.05],[-4.42,0.48]],
+    windows:[[[4.26,1.42],[4.24,2.36],[3.10,2.36],[3.06,1.42]]],
+    windshieldEdge:[1,2],
+    rearGlass:null,
+    boxes:[
+      {s:[0.08,0.06,0.90],p:[2.36,2.72,0],m:'chrome'},
+      {s:[1.05,0.16,0.40],p:[3.62,2.78,0],m:'dark'},
+      {s:[0.06,0.20,1.10],p:[-4.42,1.70,0],m:'dark'}
+    ],
+    ladder:true
+  },
+  {
+    key:'f1', name:'F1赛车', en:'Formula 1', icon:'🏁', color:'#c9d3e0',
+    tag:'世界上跑得最快的"地上的飞机"。',
+    shape:'轮子露在车身外面，车身又窄又低，前后都有"翅膀"。',
+    spots:['四个轮子不在车身里，全都露在外面','驾驶舱是敞开的，只有一个小洞','车尾的大尾翼能把它牢牢按在地上'],
+    real:'法拉利SF系列 · 红牛RB系列 · 迈凯伦MCL系列 · 梅赛德斯W系列',
+    W:0.90, H:1.00, axles:[1.85,-1.75], wheelR:0.42, wheelW:0.36, track:0.92, lightY:0, noLights:true, noArch:true, noMirror:true,
+    points:[[2.80,0.24],[2.74,0.40],[1.30,0.56],[0.34,0.94],[-0.70,1.00],[-0.86,0.56],[-2.20,0.46],[-2.28,0.30],[-2.24,0.22]],
+    windows:[],
+    windshield:null,
+    rearGlass:null,
+    boxes:[
+      {s:[0.90,0.06,1.90],p:[2.55,0.16,0],m:'paint'},
+      {s:[0.50,0.05,1.15],p:[-2.50,1.05,0],m:'paint'},
+      {s:[0.50,0.40,0.05],p:[-2.50,0.88,0.57],m:'dark'},
+      {s:[0.50,0.40,0.05],p:[-2.50,0.88,-0.57],m:'dark'},
+      {s:[0.42,0.22,0.50],p:[-2.34,0.44,0],m:'dark'},
+      {s:[0.50,0.12,0.46],p:[0.10,0.93,0],m:'glass'}
+    ]
+  },
+  {
+    key:'offroad', name:'越野车', en:'Off-road 4x4', icon:'🚙', color:'#5b7f3f',
+    tag:'方方正正、轮子很大，专门走没有路的野外。',
+    shape:'像一块立起来的饼干，车顶平平的，轮子特别大。',
+    spots:['车身方方的，几乎没有弧度','轮子很大、底盘很高，能跨过石头','车顶有行李架，车尾挂着一个备胎'],
+    real:'奔驰G级 · 吉普牧马人 · 路虎卫士 · 坦克300',
+    W:1.98, H:1.95, axles:[1.45,-1.50], wheelR:0.45, wheelW:0.30, lightY:1.00,
+    points:[[2.24,0.58],[2.26,1.05],[2.10,1.18],[1.62,1.20],[1.02,1.26],[-0.02,1.92],[-1.72,1.92],[-2.02,1.34],[-2.08,0.58]],
+    windows:[[[0.62,1.32],[-0.02,1.84],[-1.66,1.84],[-1.96,1.30]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.80,1.34,1.84],
+    boxes:[
+      {s:[1.55,0.07,0.09],p:[-0.85,1.97,0.74],m:'dark'},
+      {s:[1.55,0.07,0.09],p:[-0.85,1.97,-0.74],m:'dark'},
+      {s:[0.10,0.56,0.56],p:[-2.14,1.00,0],m:'dark'}
+    ]
+  },
+  {
+    key:'wagon', name:'旅行车', en:'Wagon', icon:'🚗', color:'#3a5f8f',
+    tag:'轿车的身子，背着一条长长的车顶，能装又能跑。',
+    shape:'车顶一直平到尾巴，像一个长条形的盒子。',
+    spots:['车顶比轿车长，一直平到车尾','后面是一整扇大门，掀起来就能装东西','侧面看像一根长长的手指'],
+    real:'沃尔沃V60 · 奥迪A6 Avant · 斯巴鲁傲虎',
+    W:1.84, H:1.48, axles:[1.45,-1.50], wheelR:0.32, wheelW:0.23, lightY:0.78,
+    points:[[2.28,0.26],[2.32,0.58],[2.18,0.76],[1.40,0.84],[0.84,0.90],[-0.12,1.46],[-1.90,1.44],[-2.16,1.02],[-2.26,0.86],[-2.28,0.26]],
+    windows:[[[0.54,0.98],[-0.10,1.38],[-1.86,1.36],[-2.10,0.98]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.50,1.00,1.38],
+    boxes:[
+      {s:[1.70,0.05,0.07],p:[-0.90,1.48,0.72],m:'dark'},
+      {s:[1.70,0.05,0.07],p:[-0.90,1.48,-0.72],m:'dark'}
+    ]
+  },
+  {
+    key:'van', name:'小货车', en:'Van', icon:'🚐', color:'#e9eef5',
+    tag:'前面坐人，后面整个是一个大货箱，送快递都靠它。',
+    shape:'车头很短，后面是一个方方正正的大柜子。',
+    spots:['车头小小一块，车厢占了大半','侧面有一扇能滑开的门','车尾两扇对开门，能整个打开装货'],
+    real:'五菱荣光 · 福田风景 · 福特全顺',
+    W:1.70, H:1.95, axles:[1.35,-1.25], wheelR:0.30, wheelW:0.22, lightY:0.82,
+    points:[[1.92,0.34],[1.94,0.72],[1.80,0.98],[1.30,1.05],[0.62,1.86],[-1.86,1.86],[-1.90,0.34]],
+    windows:[[[1.06,1.10],[0.60,1.76],[-0.30,1.76],[-0.30,1.10]]],
+    windshieldEdge:[3,4],
+    rearEdge:null,
+    pillar:[-0.32,1.12,1.74],
+    boxes:[
+      {s:[0.05,0.62,1.05],p:[-1.89,1.42,0],m:'glass'},
+      {s:[0.04,1.20,1.30],p:[-1.90,0.95,-0.05],m:'dark'}
+    ]
+  },
+  {
+    key:'mixer', name:'搅拌车', en:'Cement Mixer', icon:'🚛', color:'#e8b93a',
+    tag:'后面背着一个会转的大圆筒，专门运水泥。',
+    shape:'底盘是卡车，背上扛着一个斜斜的大罐子。',
+    spots:['大罐子一直在慢慢转，水泥才不会硬','罐子一头大一头小，是圆圆的','车尾有斜槽，水泥从那里流出来'],
+    real:'三一重工搅拌车 · 中联重科搅拌车',
+    model:'assets/models/mixer_truck.glb',
+    W:2.48, H:3.55, axles:[1.95,-1.20,-2.35], wheelR:0.50, wheelW:0.34, lightY:0.95,
+    points:[[4.86,0.60],[4.86,1.30],[4.70,2.20],[2.30,2.55],[1.80,1.30],[-4.30,1.30],[-4.36,0.60]],
+    windows:[[[2.30,1.58],[2.28,2.30],[1.68,2.30],[1.66,1.58]]],
+    windshieldEdge:[1,2],
+    rearEdge:null,
+    noMirror:false,
+    boxes:[
+      {s:[0.10,0.30,0.10],p:[2.42,2.72,0.80],m:'dark'},
+      {s:[0.90,0.30,1.20],p:[-3.55,1.35,0],m:'dark'},
+      {s:[1.60,0.22,1.90],p:[-0.60,1.32,0],m:'dark'}
+    ],
+    drum:true
+  },
+  {
+    key:'excavator', name:'挖掘机', en:'Excavator', icon:'🚜', color:'#e8b93a',
+    tag:'它不在马路上跑，是在工地上用大铲子挖土的。',
+    shape:'底下两条履带，上面一个大盒子，长胳膊前面挂个铲斗。',
+    spots:['没有轮子，底下是两条履带','一条长长的胳膊，头上是铲斗','上面的驾驶室能整个转过来'],
+    model:'assets/models/excavator.glb',
+    yaw:Math.PI,
+    real:'卡特彼勒320挖掘机 · 小松PC200挖掘机 · 三一SY215挖掘机',
+    W:2.60, H:3.60, axles:[0,0], wheelR:0.40, wheelW:0.30, lightY:0.90,
+    points:[[5.40,0.45],[5.40,1.20],[3.90,2.10],[2.20,2.55],[-2.75,2.55],[-2.75,0.45]],
+    windows:[[[1.50,2.40],[1.50,2.90],[0.60,2.90],[0.60,2.40]]],
+    windshieldEdge:[1,2],
+    rearEdge:null,
+    boxes:[]
+  },
+  {
+    key:'tram', name:'有轨电车', en:'Tram', icon:'🚊', color:'#c94b3f',
+    tag:'在两条铁轨上跑的电车，头上有一根杆子接着电。',
+    shape:'又长又方的盒子，底下是小铁轮，跑在轨道上。',
+    spots:['车顶有个小辫子，连着上面的电线','车窗又大又低，坐着能看清街道','只能顺着铁轨跑，不能随便拐弯'],
+    real:'香港叮叮车 · 里斯本28路电车 · 墨尔本电车',
+    W:2.40, H:3.10, axles:[3.40,-3.40], wheelR:0.40, wheelW:0.26, lightY:0.80,
+    points:[[5.60,0.30],[5.62,0.95],[5.55,2.92],[5.40,3.10],[-5.40,3.10],[-5.55,2.92],[-5.62,0.95],[-5.60,0.30]],
+    windows:[[[5.10,1.35],[5.04,2.68],[-5.04,2.68],[-5.10,1.35]]],
+    windshieldEdge:null,
+    rearEdge:null,
+    noMirror:true,
+    boxes:[
+      {s:[0.06,0.95,1.86],p:[5.58,2.12,0],m:'glass'},
+      {s:[0.06,0.95,1.86],p:[-5.58,2.12,0],m:'glass'},
+      {s:[0.28,0.55,0.28],p:[-2.60,3.32,0],m:'dark'}
+    ],
+    panto:true
+  },
+  {
+    key:'classic', name:'老爷车', en:'Classic Car', icon:'🚗', color:'#6b3f2a',
+    tag:'爷爷奶奶小时候的车，圆圆的、亮亮的，跑不快但很好看。',
+    shape:'车头长长的，轮子上有一圈弯弯的挡泥板。',
+    spots:['轮子上面有半圆形的挡泥板','车灯是圆圆的，像两只眼睛','车门下面有一条能踩的踏板'],
+    real:'福特Model T · 雪铁龙2CV · 初代甲壳虫',
+    W:1.80, H:1.55, axles:[1.55,-1.50], wheelR:0.42, wheelW:0.18, lightY:0.80,
+    points:[[2.30,0.55],[2.34,0.82],[2.22,1.02],[1.90,1.10],[1.10,1.14],[0.55,1.52],[-0.55,1.55],[-1.15,1.30],[-1.95,1.20],[-2.24,0.98],[-2.28,0.55]],
+    windows:[[[0.42,1.02],[-0.10,1.42],[-0.95,1.44],[-1.05,1.05]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.52,1.04,1.42],
+    boxes:[
+      {s:[2.10,0.07,0.30],p:[0.05,0.52,0.90],m:'dark'},
+      {s:[2.10,0.07,0.30],p:[0.05,0.52,-0.90],m:'dark'}
+    ]
+  }
+];
+
+/* =========================================================
+   2. 机位预设（az：水平方位角，0=车头正前，90=正侧面）
+   ========================================================= */
+const VIEWS = [
+  {k:'hero',  n:'英雄角',  hint:'斜前方，第一眼最好看', az:38,  el:14 },
+  {k:'side',  n:'正侧面',  hint:'看车有多长、几个门',   az:90,  el:6  },
+  {k:'front', n:'正前方',  hint:'看车头、大灯和车标',   az:0,   el:9  },
+  {k:'rear',  n:'后侧45°', hint:'看车尾和尾灯',         az:215, el:14 },
+  {k:'plan',  n:'俯视45°', hint:'看车顶和整体布局',     az:48,  el:48 },
+  {k:'low',   n:'低角度',  hint:'从地面往上仰，看气势', az:22,  el:-2 },
+  {k:'top',   n:'正俯视',  hint:'从天上往下看形状',     az:60,  el:78 }
+];
+
+/* =========================================================
+   3. 场景基础
+   ========================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.98;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x070a12, 26, 90);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 400);
+
+/* --- 用一张渐变贴图当环境光，车身金属漆才有高光 --- */
+function makeEnvTexture(){
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 256;
+  const g = cv.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0,   '#0a1024');
+  grad.addColorStop(0.42,'#20304f');
+  grad.addColorStop(0.55,'#0a1120');
+  grad.addColorStop(1,   '#04060c');
+  g.fillStyle = grad; g.fillRect(0, 0, 512, 256);
+  g.filter = 'blur(10px)';
+  g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(50, 26, 190, 24);
+  g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(300, 18, 160, 18);
+  g.fillStyle = 'rgba(120,170,255,0.55)'; g.fillRect(0, 128, 512, 9);
+  g.fillStyle = 'rgba(255,180,110,0.45)'; g.fillRect(370, 92, 130, 13);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromEquirectangular(makeEnvTexture()).texture;
+
+scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x0a1020, 1.0));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.3);
+keyLight.position.set(7, 11, 6);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 45;
+keyLight.shadow.camera.left = -13;
+keyLight.shadow.camera.right = 13;
+keyLight.shadow.camera.top = 13;
+keyLight.shadow.camera.bottom = -13;
+keyLight.shadow.bias = -0.0006;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+scene.add(keyLight.target);
+
+const fillLight = new THREE.DirectionalLight(0x6f9dff, 1.2);
+fillLight.position.set(-9, 5, -7);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xff9d5c, 0.9);
+rimLight.position.set(-3, 4, 10);
+scene.add(rimLight);
+
+/* --- 地面 --- */
+const groundMat = new THREE.MeshStandardMaterial({ color:0x080c16, roughness:0.9, metalness:0.05 });
+const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.18;
+ground.receiveShadow = true;
+scene.add(ground);
+
+function radialTexture(inner, outer){
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+  grad.addColorStop(0, inner);
+  grad.addColorStop(1, outer);
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const glow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1),
+  new THREE.MeshBasicMaterial({
+    map: radialTexture('rgba(120,170,255,0.55)', 'rgba(120,170,255,0)'),
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  })
+);
+glow.rotation.x = -Math.PI/2;
+glow.position.y = -0.16;
+scene.add(glow);
+
+/* =========================================================
+   4. 材质（共用）
+   ========================================================= */
+const glassMat = new THREE.MeshStandardMaterial({
+  color:0x0b1220, roughness:0.40, metalness:0.08,
+  side:THREE.DoubleSide, envMapIntensity:0.25
+});
+const tireMat  = new THREE.MeshStandardMaterial({ color:0x111316, roughness:0.88, metalness:0.04 });
+const rimMat   = new THREE.MeshStandardMaterial({ color:0xd3dbe6, roughness:0.26, metalness:0.95 });
+const darkMat  = new THREE.MeshStandardMaterial({ color:0x191d25, roughness:0.62, metalness:0.35 });
+const headMat  = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0xfff2cc, emissiveIntensity:1.2, roughness:0.2, metalness:0.1 });
+const tailMat  = new THREE.MeshStandardMaterial({ color:0xff2d2d, emissive:0xff1414, emissiveIntensity:1.3, roughness:0.3, metalness:0.1 });
+[glassMat, tireMat, rimMat, darkMat, headMat, tailMat].forEach(m => m.userData.shared = true);
+
+/* =========================================================
+   5. 建模
+   ========================================================= */
+function slopePanel(a, b, width, mat){
+  const ix = (b[0]-a[0]) * 0.06, iy = (b[1]-a[1]) * 0.06;
+  a = [a[0] + ix, a[1] + iy];
+  b = [b[0] - ix, b[1] - iy];
+  const dx = b[0]-a[0], dy = b[1]-a[1];
+  const len = Math.hypot(dx, dy);
+  const g = new THREE.PlaneGeometry(len, width);
+  g.rotateX(-Math.PI/2);
+  g.rotateZ(Math.atan2(dy, dx));
+  const nx = dy/len, ny = -dx/len;
+  g.translate((a[0]+b[0])/2 + nx*0.045, (a[1]+b[1])/2 + ny*0.045, 0);
+  return new THREE.Mesh(g, mat);
+}
+
+function makeWheel(x, z, r, w){
+  const grp = new THREE.Group();
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 26, 1), tireMat);
+  tire.rotation.x = Math.PI/2;
+  tire.castShadow = true;
+  grp.add(tire);
+
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(r*0.60, r*0.60, w+0.012, 22, 1), rimMat);
+  rim.rotation.x = Math.PI/2;
+  grp.add(rim);
+
+  for (let i = 0; i < 5; i++){
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(r*0.95, r*0.11, w+0.02), rimMat);
+    spoke.rotation.z = i * Math.PI/5;
+    grp.add(spoke);
+  }
+
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r*0.17, r*0.17, w+0.05, 16), darkMat);
+  hub.rotation.x = Math.PI/2;
+  grp.add(hub);
+
+  grp.position.set(x, r, z);
+  return grp;
+}
+
+let currentPaint = null;
+
+function buildCarModel(cfg, paintHex){
+  const g = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(paintHex), roughness:0.38, metalness:0.45, envMapIntensity:1.1
+  });
+  currentPaint = paint;
+
+  /* 车身：侧视轮廓拉伸成实体 */
+  const shape = new THREE.Shape(cfg.points.map(p => new THREE.Vector2(p[0], p[1])));
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: cfg.W, bevelEnabled: true,
+    bevelThickness: 0.06, bevelSize: 0.015, bevelSegments: 2, steps: 1, curveSegments: 10
+  });
+  geo.translate(0, 0, -cfg.W/2);
+  geo.computeVertexNormals();
+  const body = new THREE.Mesh(geo, paint);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  /* 侧窗 */
+  const bw = cfg.W/2 + 0.06;      // 车身侧面（含倒角）位置
+  const hw = bw + 0.015;
+  (cfg.windows || []).forEach(poly => {
+    const s = new THREE.Shape(poly.map(p => new THREE.Vector2(p[0], p[1])));
+    const wg = new THREE.ShapeGeometry(s, 8);
+    const a = new THREE.Mesh(wg, glassMat);
+    a.position.z = hw;
+    g.add(a);
+    const b = new THREE.Mesh(wg.clone(), glassMat);
+    b.position.z = -hw;
+    b.scale.z = -1;
+    g.add(b);
+  });
+
+  /* 前后风挡 */
+  const glassW = cfg.W * 0.92;
+  if (cfg.windshieldEdge){
+    const e = cfg.windshieldEdge;
+    g.add(slopePanel(cfg.points[e[0]], cfg.points[e[1]], glassW, glassMat));
+  }
+  if (cfg.windshieldFree){
+    g.add(slopePanel(cfg.windshieldFree[0], cfg.windshieldFree[1], glassW, glassMat));
+  }
+  if (cfg.rearEdge){
+    const e = cfg.rearEdge;
+    g.add(slopePanel(cfg.points[e[0]], cfg.points[e[1]], glassW, glassMat));
+  }
+
+  /* 车轮 */
+  const wz = (cfg.track !== undefined) ? cfg.track : (cfg.W/2 - 0.02);
+  cfg.axles.forEach(x => {
+    [-1, 1].forEach(s => {
+      g.add(makeWheel(x, s * wz, cfg.wheelR, cfg.wheelW));
+      /* 轮拱：轮子上方的一道深色弧线，让轮子"嵌"进车身 */
+      if (cfg.noArch) return;
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(cfg.wheelR * 1.04, 0.05, 6, 24, Math.PI),
+        darkMat
+      );
+      arch.position.set(x, cfg.wheelR, s * (bw + 0.004));
+      if (s < 0) arch.rotation.y = Math.PI;
+      g.add(arch);
+    });
+  });
+
+  /* 灯 */
+  const frontX = Math.max(...cfg.points.map(p => p[0]));
+  const rearX  = Math.min(...cfg.points.map(p => p[0]));
+  if (!cfg.noLights){
+    const lz = Math.max(0.45, cfg.W/2 - 0.42);
+    [-1, 1].forEach(s => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.30), headMat);
+      hl.position.set(frontX - 0.05, cfg.lightY, s * lz);
+      g.add(hl);
+
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.30), tailMat);
+      tl.position.set(rearX + 0.05, cfg.lightY + 0.05, s * lz);
+      g.add(tl);
+    });
+    if (cfg.W > 1.4){
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, cfg.W * 0.44), darkMat);
+      grille.position.set(frontX - 0.04, Math.max(0.35, cfg.lightY - 0.24), 0);
+      g.add(grille);
+    }
+  }
+
+  /* B 柱 */
+  if (cfg.pillar){
+    const [bx, b0, b1] = cfg.pillar;
+    [-1, 1].forEach(s => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.07, b1 - b0, 0.05), paint);
+      b.position.set(bx, (b0 + b1) / 2, s * (bw + 0.03));
+      g.add(b);
+    });
+  }
+
+  /* 后视镜 */
+  if (!cfg.noMirror && cfg.windshieldEdge){
+    const base = cfg.points[cfg.windshieldEdge[0]];
+    const mx = base[0] - 0.02;
+    const my = base[1] + 0.03;
+    [-1, 1].forEach(s => {
+      const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.10), darkMat);
+      stalk.position.set(mx, my, s * (bw + 0.02));
+      g.add(stalk);
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.07), paint);
+      shell.position.set(mx, my + 0.02, s * (bw + 0.11));
+      shell.castShadow = true;
+      g.add(shell);
+    });
+  }
+
+  /* 附加方块 */
+  (cfg.boxes || []).forEach(b => {
+    const mat = b.m === 'dark' ? darkMat : b.m === 'chrome' ? rimMat : b.m === 'glass' ? glassMat : paint;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b.s[0], b.s[1], b.s[2]), mat);
+    m.position.set(b.p[0], b.p[1], b.p[2]);
+    m.castShadow = true;
+    g.add(m);
+  });
+
+  /* 消防车云梯的横档 */
+  if (cfg.ladder){
+    [-1, 1].forEach(s => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(6.30, 0.09, 0.09), rimMat);
+      rail.position.set(-0.90, 3.04, s * 0.40);
+      g.add(rail);
+    });
+    for (let i = 0; i < 10; i++){
+      const rung = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.80), rimMat);
+      rung.position.set(2.10 - i * 0.64, 3.04, 0);
+      g.add(rung);
+    }
+  }
+
+
+  /* 搅拌罐 / 电车受电弓 */
+  if (cfg.drum){
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.24, 3.85, 22, 1, false), paint);
+    drum.rotation.z = Math.PI/2 - 0.09;
+    drum.position.set(-1.70, 2.10, 0);
+    drum.castShadow = true;
+    g.add(drum);
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(1.10, 0.05, 6, 22), rimMat);
+    hoop.rotation.y = Math.PI/2;
+    hoop.position.set(-3.40, 2.28, 0);
+    g.add(hoop);
+  }
+  if (cfg.panto){
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.45, 0.06), rimMat);
+    arm.position.set(-2.30, 3.85, 0.24);
+    arm.rotation.z = 0.42;
+    g.add(arm);
+    const arm2 = arm.clone(); arm2.position.z = -0.24; g.add(arm2);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.05, 1.30), rimMat);
+    bar.position.set(-2.66, 4.55, 0);
+    g.add(bar);
+  }
+
+  return g;
+}
+
+/* =========================================================
+   6. 展台与相机
+   ========================================================= */
+let carGroup = null;
+let loadToken = 0;
+const gltfLoader = new GLTFLoader();
+
+/* ---- 车壳可开合零件 ----
+   轴：车门绕竖直轴 y；前后盖绕横向轴 z；侧舱门（上翻）绕车长轴 x ---- */
+const PART_DEF = {
+  door_FL:{axis:'y', open:-0.80, group:'door'},
+  door_FR:{axis:'y', open: 0.80, group:'door'},
+  door_RL:{axis:'y', open: 0.80, group:'door'},
+  door_RR:{axis:'y', open:-0.80, group:'door'},
+  hood:{axis:'z', open:-0.52, group:'hood'},
+  trunk:{axis:'z', open: 0.52, group:'trunk'},
+};
+function partDef(name){
+  if (PART_DEF[name]) return PART_DEF[name];
+  if (name === 'ladder_yaw')   return { kind:'rotate', axis:'y', open: 0.90, group:'ladder' };
+  if (name === 'ladder_pivot') return { kind:'rotate', axis:'z', open: 0.34, group:'ladder' };
+  if (name === 'ladder_inner') return { kind:'slide',  axis:'x', open: 1.20, group:'ladder' };
+  if (name === 'basket_level') return { kind:'rotate', axis:'z', open:-0.34, group:'ladder' };  // 反向补偿，工作斗保持水平
+  if (name === 'drum') return { kind:'spin', axis:'x', open:1, group:'drum' };   // 搅拌罐：一直转
+  if (name === 'chute') return { kind:'rotate', axis:'z', open:0.62, group:'chute' };  // 卸料槽：放下来
+  if (name === 'house') return { kind:'rotate', axis:'y', open:0.35, group:'swing' };  // 上车回转
+  if (name === 'boom')  return { kind:'rotate', axis:'z', open:0.26, group:'dig' };    // 大臂
+  if (name === 'arm')   return { kind:'rotate', axis:'z', open:-0.42, group:'dig' };   // 小臂
+  if (name === 'bucket')return { kind:'rotate', axis:'z', open:0.62, group:'dig' };    // 铲斗
+  if (name === 'door_SL') return { axis:'z', open:0.331, yaw:-0.17, group:'door' }; // 跑车剪刀门（左）
+  if (name === 'door_SR') return { axis:'z', open:0.331, yaw: 0.17, group:'door' }; // 跑车剪刀门（右）
+  if (name === 'engine')  return { axis:'z', open:0.558, group:'trunk' };           // 跑车发动机盖（后掀）
+  if (name === 'tailgate') return { axis:'z', open:-1.466, group:'gate' };  // 皮卡尾门放平
+  if (name === 'door_CL') return { axis:'y', open:-1.08, group:'door' };  // 敞篷车门（左）
+  if (name === 'door_CR') return { axis:'y', open: 1.08, group:'door' };  // 敞篷车门（右）
+  if (name === 'busdoor_FL') return { axis:'y', open:-1.05, group:'door' }; // 公交车左侧前门（向外开）
+  if (name === 'busdoor_RL') return { axis:'y', open: 1.05, group:'door' }; // 公交车左侧后门（向外开）
+  if (name === 'busdoor_F') return { axis:'y', open: 1.05, group:'door' };  // 公交车右侧前门（向外开）
+  if (name === 'busdoor_R') return { axis:'y', open:-1.05, group:'door' };  // 公交车右侧后门（向外开）
+  const m = /^lock_([LR])(\d+)$/.exec(name);       // 消防车器材舱：上翻门
+  if (m) return { axis:'x', open: m[1] === 'L' ? -1.15 : 1.15, group:'locker' };
+  return null;
+}
+
+const GROUPS = {
+  door:  { ico:'🚪', off:'开车门',   on:'关车门'   },
+  hood:  { ico:'🔧', off:'开前备箱', on:'关前备箱' },
+  trunk: { ico:'🧳', off:'开后备箱', on:'关后备箱' },
+  locker:{ ico:'🧰', off:'开器材舱', on:'关器材舱' },
+  ladder:{ ico:'🪜', off:'伸出云梯', on:'收回云梯' },
+  drum:  { ico:'🌀', off:'转罐子',   on:'停罐子'   },
+  chute: { ico:'🛝', off:'放卸料槽', on:'收卸料槽' },
+  swing: { ico:'🔄', off:'转上身',   on:'转回来'   },
+  dig:   { ico:'⛏️', off:'挖一斗',   on:'放下来'   },
+  gate:  { ico:'📦', off:'放平尾门', on:'关尾门'   },
+};
+const GROUP_ORDER = ['door', 'hood', 'trunk', 'locker', 'ladder', 'drum', 'chute', 'swing', 'dig', 'gate'];
+let carParts = [];
+const partBar = document.getElementById('partBar');
+
+/* 开关声：一段噪声“咔” + 一记低频“咚”，纯 WebAudio 合成，不用音频文件 */
+let actx = null;
+function clack(open){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+    const n = Math.ceil(actx.sampleRate * 0.06);
+    const buf = actx.createBuffer(1, n, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 7);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = open ? 2100 : 1500; bp.Q.value = 1.1;
+    const ng = actx.createGain(); ng.gain.value = 0.20;
+    src.connect(bp).connect(ng).connect(actx.destination); src.start(t);
+
+    const o = actx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(open ? 165 : 125, t);
+    o.frequency.exponentialRampToValueAtTime(58, t + 0.16);
+    const og = actx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.16, t + 0.012);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+    o.connect(og).connect(actx.destination); o.start(t); o.stop(t + 0.2);
+  } catch(e){}
+}
+
+function renderPartBtns(){
+  const groups = [...new Set(carParts.map(p => p.group))]
+    .sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
+  partBar.innerHTML = '';
+  groups.forEach(g => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.dataset.g = g;
+    b.innerHTML = `<span class="ico">${GROUPS[g].ico}</span><span>${GROUPS[g].off}</span>`;
+    b.addEventListener('click', () => toggleParts(g));
+    partBar.appendChild(b);
+  });
+  partBar.classList.toggle('on', groups.length > 0);
+  // 车型条会随屏幕宽度换行，按钮跟着它走，免得叠在一起
+  const bar = document.querySelector('.cars');
+  if (bar) partBar.style.bottom = (bar.getBoundingClientRect().height + 32) + 'px';
+  syncPartBtn();
+}
+
+function bindCarParts(root){
+  carParts = [];
+  root.traverse(o => {
+    const d = partDef(o.name);
+    if (!d) return;
+    const kind = d.kind || 'rotate';
+    if (kind === 'rotate') o.rotation[d.axis] = 0;
+    carParts.push({ node:o, kind, axis:d.axis, open:d.open, cur:0, target:0, yaw:d.yaw || 0,
+                    group:d.group, base:o.position[d.axis],
+                    axisV:new THREE.Vector3(d.axis === 'x' ? 1 : 0, d.axis === 'y' ? 1 : 0, d.axis === 'z' ? 1 : 0) });
+  });
+  if (new URLSearchParams(location.search).get('open') === '1'){
+    carParts.forEach(p => { p.target = p.open; p.cur = p.open; applyPart(p); });
+  }
+  renderPartBtns();
+}
+
+function applyPart(p){
+  if (p.kind === 'slide') p.node.position[p.axis] = p.base + p.cur;
+  else if (p.kind === 'spin'){ /* 转动在 updateParts 里持续累加，不靠目标值 */ }
+  else {
+    p.node.rotation[p.axis] = p.cur;
+    if (p.yaw) p.node.rotation.y = p.yaw * (p.open ? p.cur / p.open : 0);  // 剪刀门再向外摆一点
+  }
+}
+
+function updateParts(dt){
+  if (!carParts.length) return;
+  const k = Math.min(1, dt * 6.5);
+  carParts.forEach(p => {
+    if (p.kind === 'spin'){
+      // 绕局部轴转：倾斜的罐子也转得正（改 rotation.x 会跟着欧拉顺序晃）
+      if (p.target) p.node.rotateOnAxis(p.axisV, dt * 1.45);
+      return;
+    }
+    if (Math.abs(p.target - p.cur) < 0.0015){ p.cur = p.target; applyPart(p); return; }
+    p.cur += (p.target - p.cur) * k;
+    applyPart(p);
+  });
+}
+
+function toggleParts(group, quiet){
+  const list = carParts.filter(p => p.group === group);
+  if (!list.length) return;
+  const toOpen = !list.every(p => p.target !== 0);
+  list.forEach(p => { p.target = toOpen ? p.open : 0; });
+  if (group === 'ladder'){
+    cam.gTy = targetY + (toOpen ? 1.05 : 0);
+    cam.gDist = baseDist * (toOpen ? 1.16 : 1);
+  }
+  if (!quiet) clack(toOpen);
+  syncPartBtn();
+}
+
+function syncPartBtn(){
+  partBar.querySelectorAll('.chip').forEach(b => {
+    const list = carParts.filter(p => p.group === b.dataset.g);
+    const on = list.length > 0 && list.every(p => p.target !== 0);
+    b.classList.toggle('on', on);
+    const label = b.querySelector('span:last-child');
+    if (label && GROUPS[b.dataset.g]) label.textContent = on ? GROUPS[b.dataset.g].on : GROUPS[b.dataset.g].off;
+  });
+}
+
+let platform = null;
+let baseDist = 8, baseDistCore = 9;
+function computeBase(){
+  const a = camera.aspect;
+  const k = a >= 1.2 ? 1 : Math.min(2.1, Math.max(1, (1.2 / a) * 0.9));
+  baseDist = baseDistCore * k;
+}
+let targetY = 0.6;
+
+const cam = { az: 38*Math.PI/180, el: 14*Math.PI/180, dist: 8, ty: 0.6,
+              gAz: 38*Math.PI/180, gEl: 14*Math.PI/180, gDist: 8, gTy: 0.6 };
+let spin = true;
+let dragging = false;
+let lastX = 0, lastY = 0;
+let currentIndex = 0;
+let paintIndex = -1;
+const PAINTS = ['#2f6fd0','#e63946','#f4b400','#2ec4a6','#8e7bff','#f2f0ea','#1b1f27'];
+
+function disposeGroup(obj){
+  obj.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material && !o.material.userData.shared) o.material.dispose();
+  });
+}
+
+function clearCar(){
+  carParts = [];
+  partBar.classList.remove('on');
+  if (carGroup){ scene.remove(carGroup); disposeGroup(carGroup); carGroup = null; }
+  if (platform){ scene.remove(platform); disposeGroup(platform); platform = null; }
+}
+
+function addPlatform(radius){
+  const grp = new THREE.Group();
+
+  const disk = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius + 0.18, 0.16, 72),
+    new THREE.MeshStandardMaterial({ color:0x0d1322, roughness:0.55, metalness:0.5, envMapIntensity:0.8 })
+  );
+  disk.position.y = -0.08;
+  disk.receiveShadow = true;
+  grp.add(disk);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(radius - 0.05, radius + 0.02, 96),
+    new THREE.MeshBasicMaterial({ color:0x4f8cff, transparent:true, opacity:0.5, side:THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI/2;
+  ring.position.y = 0.005;
+  grp.add(ring);
+
+  platform = grp;
+  scene.add(grp);
+
+  glow.scale.setScalar(radius * 3.2);
+}
+
+function selectCar(index){
+  currentIndex = index;
+  const cfg = CARS[index];
+  clearCar();
+
+  const hex = paintIndex < 0 ? cfg.color : PAINTS[paintIndex];
+  const token = ++loadToken;
+  if (cfg.model){
+    carGroup = new THREE.Group();
+    scene.add(carGroup);
+    gltfLoader.load(cfg.model, (gltf) => {
+      if (token !== loadToken){ return; }
+      const inner = gltf.scene;
+      if (cfg.yaw) inner.rotation.y = cfg.yaw;   // 挖掘机建模朝 +X，转过来和其它车同向
+      inner.rotation.y = Math.PI;                 // Blender 里车头朝 -x，转 180° 对齐展台
+      inner.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = true;
+        o.receiveShadow = true;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => {
+          if (m && m.name === 'paint'){
+            o.material = m.clone();
+            o.material.color.set(hex);
+            o.material.metalness = 0.22;
+            o.material.roughness = 0.34;
+            o.material.envMapIntensity = 1.45;
+            o.material.userData.shared = false;
+          } else if (m){
+            m.envMapIntensity = 1.1;
+            if (m.name === 'chrome'){ m.roughness = 0.42; m.metalness = 0.85; m.envMapIntensity = 0.85; }
+            if (m.name === 'glass'){ m.roughness = 0.14; m.envMapIntensity = 1.3; }
+          }
+          if (o.material && 'metalness' in o.material) o.material.metalness = Math.min(o.material.metalness, 0.45);
+        });
+      });
+      carGroup.add(inner);
+      bindCarParts(inner);
+    }, undefined, (err) => { console.warn('GLB 载入失败', err); });
+  } else {
+    carGroup = buildCarModel(cfg, hex);
+    carGroup.rotation.y = 0;
+    scene.add(carGroup);
+  }
+
+  const frontX = Math.max(...cfg.points.map(p => p[0]));
+  const rearX  = Math.min(...cfg.points.map(p => p[0]));
+  const L = frontX - rearX;
+  baseDistCore = Math.max(L * 1.95, cfg.H * 2.6, 7.2);
+  targetY = cfg.H * 0.45;
+  computeBase();
+
+  addPlatform(Math.max(L * 0.60, 3.2));
+
+  /* 相机 */
+  cam.gTy = targetY;
+  cam.gDist = baseDist;
+  applyView('hero');
+
+  /* 面板 */
+  document.getElementById('carName').textContent = cfg.name;
+  document.getElementById('carEn').textContent = cfg.en;
+  document.getElementById('carTag').textContent = cfg.tag;
+  document.getElementById('carShape').textContent = cfg.shape;
+  document.getElementById('carReal').textContent = cfg.real;
+  const ul = document.getElementById('carSpots');
+  ul.innerHTML = '';
+  cfg.spots.forEach(s => {
+    const li = document.createElement('li');
+    li.textContent = s;
+    ul.appendChild(li);
+  });
+
+  [...document.querySelectorAll('.cars .chip')].forEach((b, i) => b.classList.toggle('on', i === index));
+  [...document.querySelectorAll('.angles .chip')].forEach(b => b.classList.remove('on'));
+
+  if (speakOn) speak(cfg);
+  else if (touring) scheduleNext(11000);
+}
+
+function applyView(k){
+  const v = VIEWS.find(x => x.k === k);
+  if (!v) return;
+
+  const targetAz = v.az * Math.PI/180;
+  const TWO = Math.PI * 2;
+  let delta = ((targetAz - cam.az) % TWO + TWO) % TWO;
+  if (delta > Math.PI) delta -= TWO;
+
+  cam.gAz = cam.az + delta;
+  cam.gEl = v.el * Math.PI/180;
+  cam.gDist = baseDist;
+  cam.gTy = targetY;
+
+  if (k !== 'free'){
+    spin = false;
+    document.getElementById('btnSpin').classList.remove('on');
+    carGroup.rotation.y = carGroup.rotation.y % TWO;
+  }
+  [...document.querySelectorAll('.angles .chip')].forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+
+/* =========================================================
+   7. 交互
+   ========================================================= */
+let downX = 0, downY = 0;
+canvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  lastX = e.clientX; lastY = e.clientY;
+  downX = e.clientX; downY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  cam.gAz -= dx * 0.006; cam.az = cam.gAz;
+  cam.gEl = Math.min(1.44, Math.max(-0.12, cam.gEl + dy * 0.004));
+  cam.el = cam.gEl;
+  [...document.querySelectorAll('.angles .chip')].forEach(b => b.classList.remove('on'));
+});
+canvas.addEventListener('pointerup', (e) => {
+  dragging = false;
+  if (Math.abs(e.clientX - downX) < 6 && Math.abs(e.clientY - downY) < 6) pickPart(e);
+});
+canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  cam.gDist = Math.min(baseDist * 2.6, Math.max(baseDist * 0.45, cam.gDist * (1 + e.deltaY * 0.0012)));
+}, { passive: false });
+
+/* 点车壳零件开关 */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function pickPart(e){
+  if (!carParts.length || !carGroup) return;
+  ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObject(carGroup, true);
+  for (const h of hits){
+    let o = h.object;
+    while (o && o !== carGroup){
+      const part = carParts.find(p => p.node === o);
+      if (part){
+        part.target = part.target !== 0 ? 0 : part.open;
+        clack(part.target !== 0);
+        syncPartBtn();
+        return;
+      }
+      o = o.parent;
+    }
+  }
+}
+
+/* 机位按钮 */
+const angleBar = document.getElementById('angleBar');
+VIEWS.forEach(v => {
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.dataset.k = v.k;
+  b.title = v.hint;
+  b.innerHTML = '<span>' + v.n + '</span>';
+  b.addEventListener('click', () => applyView(v.k));
+  angleBar.appendChild(b);
+});
+
+/* 车型按钮 */
+const carBar = document.getElementById('carBar');
+CARS.forEach((c, i) => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (i === 0 ? ' on' : '');
+  b.innerHTML = '<span class="ico">' + c.icon + '</span><span>' + c.name + '</span>';
+  b.addEventListener('click', () => selectCar(i));
+  carBar.appendChild(b);
+});
+
+/* 工具 */
+const btnSpin = document.getElementById('btnSpin');
+btnSpin.addEventListener('click', () => {
+  spin = !spin;
+  btnSpin.classList.toggle('on', spin);
+});
+
+const btnColor = document.getElementById('btnColor');
+btnColor.addEventListener('click', () => {
+  paintIndex = (paintIndex + 1) % PAINTS.length;
+  if (currentPaint) currentPaint.color.set(PAINTS[paintIndex]);
+});
+
+const btnSpeak = document.getElementById('btnSpeak');
+const btnTour = document.getElementById('btnTour');
+const gdetSpeak = document.getElementById('gdetSpeak');
+const narration = new Audio();
+let speakOn = false;
+let touring = false;
+let tourTimer;
+let playbackId = 0;
+
+function setSpeaking(enabled){
+  speakOn = enabled;
+  btnSpeak.classList.toggle('on', enabled);
+  btnSpeak.querySelector('span').textContent = enabled ? '停止朗读' : '读给我听';
+}
+
+function stopAudio(){
+  playbackId++;
+  narration.onended = null;
+  narration.onerror = null;
+  narration.pause();
+  narration.removeAttribute('src');
+  narration.load();
+}
+
+function stopTour(){
+  touring = false;
+  clearTimeout(tourTimer);
+  btnTour.classList.remove('on');
+  setSpeaking(false);
+  stopAudio();
+}
+
+function scheduleNext(delay){
+  clearTimeout(tourTimer);
+  tourTimer = setTimeout(() => selectCar((currentIndex + 1) % CARS.length), delay);
+}
+
+function speak(cfg, gallery = false){
+  clearTimeout(tourTimer);
+  const id = ++playbackId;
+  const label = (gallery ? gdetSpeak : btnSpeak).querySelector('span');
+  if (gallery) label.textContent = '🔊 再听一次';
+  label.textContent = gallery ? '🔊 再听一次' : '读给我听';
+  narration.src = 'assets/audio/' + cfg.key + '.mp3';
+  narration.onended = () => {
+    if (id !== playbackId || gallery || !narration.ended) return;
+    if (touring) scheduleNext(700);
+    else setSpeaking(false);
+  };
+  function failed(error){
+    if (id !== playbackId) return;
+    if (!gallery) stopTour();
+    label.textContent = error.name === 'NotAllowedError' ? '读给我听' : '点击重试朗读';
+  }
+  narration.onerror = failed;
+  narration.play().catch(failed);
+}
+
+btnSpeak.addEventListener('click', () => {
+  setSpeaking(!speakOn);
+  if (speakOn) speak(CARS[currentIndex]);
+  else {
+    stopAudio();
+    if (touring) scheduleNext(11000);
+  }
+});
+
+btnTour.addEventListener('click', () => {
+  if (touring) return stopTour();
+  touring = true;
+  btnTour.classList.add('on');
+  setSpeaking(true);
+  speak(CARS[currentIndex]);
+});
+
+/* =========================================================
+   8. 渲染循环
+   ========================================================= */
+const clock = new THREE.Clock();
+
+function isWide(){ return window.innerWidth > 900; }
+let shiftX = 1.15, shiftY = 0;
+function updateShift(){
+  const wide = isWide();
+  shiftX = wide ? 1.15 : 0;
+  shiftY = wide ? 0 : -cam.dist * 0.055;
+}
+updateShift();
+
+function tick(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  updateParts(dt);
+
+  if (spin && carGroup && !dragging) carGroup.rotation.y += dt * 0.32;
+
+  const d = 1 - Math.exp(-7 * dt);
+  cam.az  += (cam.gAz  - cam.az)  * d;
+  cam.el  += (cam.gEl  - cam.el)  * d;
+  cam.dist+= (cam.gDist- cam.dist)* d;
+  cam.ty  += (cam.gTy  - cam.ty)  * d;
+
+  const ce = Math.cos(cam.el), se = Math.sin(cam.el);
+  const px = cam.dist * ce * Math.cos(cam.az);
+  const py = cam.ty + cam.dist * se;
+  const pz = cam.dist * ce * Math.sin(cam.az);
+  if (!isWide()) shiftY = -cam.dist * 0.055;
+  const ox = Math.sin(cam.az) * (-shiftX);
+  const oz = -Math.cos(cam.az) * (-shiftX);
+  camera.position.set(px + ox, py + shiftY, pz + oz);
+  camera.lookAt(ox, cam.ty + shiftY, oz);
+
+  if (carGroup && !spin){
+    const T = Math.PI * 2;
+    let r = carGroup.rotation.y % T;
+    if (r > Math.PI) r -= T;
+    if (r < -Math.PI) r += T;
+    carGroup.rotation.y = r * (1 - d);
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+window.addEventListener('resize', () => {
+  renderPartBtns();
+  updateShift();
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* 启动（带 ?still=1 时不开自动旋转，?car=N 可指定车型，便于检查） */
+const qs = new URLSearchParams(location.search);
+if (qs.get('debug') === '1'){ glassMat.color.set(0xff00ff); glassMat.emissive.set(0x550055); glassMat.depthTest = false; glassMat.depthWrite = false; }
+if (qs.get('still') === '1'){ spin = false; document.getElementById('btnSpin').classList.remove('on'); }
+const startCar = Math.min(CARS.length - 1, Math.max(0, parseInt(qs.get('car') || '0', 10) || 0));
+selectCar(startCar);
+if (qs.get('view')) applyView(qs.get('view'));
+if (qs.get('debug') === '1'){
+  const items = [];
+  carGroup.traverse(o => {
+    if (o.isMesh && o.material === glassMat){
+      o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox;
+      items.push([b.min.x, b.min.y, b.max.x, b.max.y, b.min.z, b.max.z].map(v => v.toFixed(2)).join(','));
+    }
+  });
+  document.title = 'GLASS:' + items.join(' | ');
+}
+cam.az = cam.gAz;
+cam.el = cam.gEl;
+cam.dist = cam.gDist;
+tick();
+
+/* =========================================================
+   真实图鉴：8 种街上的车（写实图，AI 生成，非真车照片）
+   ========================================================= */
+const GAL_BASE = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/';
+const GALLERY = [
+  { key:'sedan', f:'JZAjbyZLzohwBexe0gkcERQCnmd', name:'轿车', en:'Sedan', grp:'乘用车',
+    tag:'马路上最多的家用车，上班、买菜、接小朋友都开它。',
+    spots:['车头、车厢、车尾分得清清楚楚', '前后各两扇门，一共四个门', '车尾有一个单独的后备箱'] },
+  { key:'hatch', f:'Gt9Wbtn4No2awJxgMUMct6oUnHh', name:'两厢车', en:'Hatchback', grp:'乘用车',
+    tag:'小小的，车尾是一整扇能掀起来的门。',
+    spots:['车尾没有单独的屁股', '后门连着玻璃一起掀起来', '车身短，好停车'] },
+  { key:'mpv', f:'J05ZbeLbloLGSBxvhakcrrSinva', name:'MPV', en:'MPV', grp:'乘用车',
+    tag:'方方正正的大车，能坐七个人，爷爷奶奶一起出门也装得下。',
+    spots:['车尾是方的，里面很高', '后面两扇门是推拉的', '中间一排是两个独立座椅'] },
+  { key:'sports', f:'JKKbbYkCAomztRxkPe3cp1shnGb', name:'跑车', en:'Sports Car', grp:'乘用车',
+    tag:'又低又扁，四个轮子又宽又大，专门用来跑得快。',
+    spots:['车顶只到大人的腰那么高', '车门常常往上开，像剪刀一样', '车尾有一对小小的翅膀'] },
+  { key:'convert', f:'NbgSbhZH2oG859xz53ccpNZnnob', name:'敞篷车', en:'Convertible', grp:'乘用车',
+    tag:'车顶能收起来，开着的时候能看见天空。',
+    spots:['车顶是布做的，能折起来', '只有两扇门', '座位后面有一个收篷的小格子'] },
+  { key:'offroad', f:'F2JWbRfMkoPesZxojE6ctr6tnbd', name:'越野车', en:'Off-road 4x4', grp:'乘用车',
+    tag:'方方正正、轮子很大，能爬坡也能过水。',
+    spots:['车身像一块立起来的饼干', '车尾挂着一个备胎', '车顶有粗粗的行李架'] },
+  { key:'pickup', f:'ZL8zbKbtDoJApDxH0PEcRiHfnUd', name:'皮卡', en:'Pickup', grp:'乘用车',
+    tag:'前面坐人，后面一个没有盖子的大斗，什么都能拉。',
+    spots:['后面是一个敞开的货斗', '轮子大、底盘高，能跑烂路', '车身比轿车长一大截'] },
+  { key:'classic2', f:'VRdfbw5SAoPeroxa8ZzcHRZSnMb', name:'老爷车', en:'Classic Car', grp:'乘用车',
+    tag:'很老很老的车，圆圆的，身上有很多亮闪闪的银色装饰。',
+    spots:['车灯是圆圆的', '轮胎中间有一圈白边', '很多亮亮的镀铬件'] },
+  { key:'rv', f:'YNPgbwq3loHCVSxJWbkcUN1Dnyg', name:'房车', en:'Motorhome', grp:'客车',
+    tag:'把家装在车上，开到哪里，就在哪里睡觉。',
+    spots:['一个方方的大车厢，比面包车还长', '侧面能拉出一块布，叫遮阳篷', '车里有床、有桌子、还有小厨房'] },
+  { key:'citybus', f:'RKMSbPTdaoMVZ0xwDxicsoyhnHe', name:'公交车', en:'City Bus', grp:'客车',
+    tag:'又长又高的大方盒子，一次能装几十个人。',
+    spots:['侧面一整排大窗户', '车门又宽又矮，一步就能上', '车头有一块写着终点站的牌子'] },
+  { key:'bus2', f:'D8M0bLPMhoDPgJxsZiNcLg8UnGc', name:'双层巴士', en:'Double-decker', grp:'客车',
+    tag:'两层楼那么高的公交车，坐在上面能看见别人的屋顶。',
+    spots:['上下两层都是大窗户', '车很高，比一层的公交车高一倍', '一般都跑在很热闹的大城市里'] },
+  { key:'schoolbus', f:'EqTrbFkJIold4zxfu35cpKH4nvg', name:'校车', en:'School Bus', grp:'客车',
+    tag:'明黄色的长鼻子大车，专门接送小朋友上学放学。',
+    spots:['通身都是黄色，是马路上最显眼的车', '车头有两盏会闪的小圆灯', '侧面一排小方窗户，每个座位一个'] },
+  { key:'truck', f:'YleObVdK0oehbOxIGFlcp8tynfb', name:'大卡车', en:'Truck', grp:'货车',
+    tag:'车头高高的，后面拖着一个大铁箱，能装下一整个屋子的东西。',
+    spots:['车头像个大方块，比大人还高', '后面挂着一个长长的集装箱', '轮子特别多，一排接着一排'] },
+  { key:'boxtruck', f:'EkYCbGsYboRFMKxQ4i9cUdN9nQd', name:'厢式货车', en:'Box Truck', grp:'货车',
+    tag:'后面是一个大白箱子，送快递、搬家都靠它。',
+    spots:['方方正正的封闭车厢', '车尾有两扇对开的门', '比小轿车高很多'] },
+  { key:'dump', f:'DKZ9bsJdXosRO4xavwjcXA18nkc', name:'自卸车', en:'Dump Truck', grp:'货车',
+    tag:'车厢能整个翘起来，把土和石头哗啦一下倒出来。',
+    spots:['车厢能举得很高很高', '车斗后面有一扇能打开的尾门', '轮子又多又粗'] },
+  { key:'reefer', f:'MiRSbl0z3o81NyxQgKLcQ2FDnze', name:'冷藏车', en:'Refrigerated Truck', grp:'货车',
+    tag:'车厢就是一个大冰箱，里面装着雪糕和蔬菜。',
+    spots:['车厢白白厚厚，像冰箱的门', '车头顶着一个制冷机', '车厢里一直很冷'] },
+  { key:'tanker', f:'Lq5ebLNqcog8NHxLGaPctgaPnHe', name:'油罐车', en:'Tanker Truck', grp:'货车',
+    tag:'背着一个大圆罐，里面装着汽油。',
+    spots:['长长的圆筒形罐子', '罐子顶上有一排盖子', '车尾拖着一根接地的小链子'] },
+  { key:'excavator', f:'TSAlbEWoJoU2bSx6RkicS7JUn2e', name:'挖掘机', en:'Excavator', grp:'工程机械',
+    tag:'它不在马路上跑，是在工地上用大铲子挖土的。',
+    spots:['没有轮子，底下是两条履带', '一条长长的胳膊，头上是铲斗', '上面的驾驶室能整个转过来'] },
+  { key:'crane', f:'MmfdbXp7EoylunxKN0mcbdjBnQh', name:'吊车', en:'Mobile Crane', grp:'工程机械',
+    tag:'长着一根能伸很长的胳膊，把重东西吊到高处。',
+    spots:['一根长长的吊臂，斜斜地伸向天上', '四条支腿撑在地上才敢吊东西', '车尾压着很重的水泥块，防止翻倒'] },
+  { key:'mixer', f:'ELusb02PIopLeDxXMQscTPhznEh', name:'搅拌车', en:'Concrete Mixer', grp:'工程机械',
+    tag:'后面背着一个大圆筒，一边开一边转，把水泥拌得匀匀的。',
+    spots:['大圆筒一直在慢慢地转', '筒口朝着车尾，倒出来就是水泥', '车身上常常沾着一层灰'] },
+  { key:'pump', f:'Csn9bswYHoG1TKxXes6cPaTUnac', name:'泵车', en:'Concrete Pump', grp:'工程机械',
+    tag:'车顶折着一条长长的胳膊，能把水泥送到很高的楼上。',
+    spots:['长胳膊折成 Z 字藏在车顶', '四只脚撑开才敢开始工作', '胳膊最前面是一根软管'] },
+  { key:'loader', f:'E3RabBK3ho28u8xDfmvcdyHtnBe', name:'装载机', en:'Wheel Loader', grp:'工程机械',
+    tag:'前面一个大铲斗，一低头就能铲起一大堆土。',
+    spots:['前面的铲斗比大人还高', '四个轮子特别大，花纹很深', '铲满了抬起来，倒进旁边的卡车'] },
+  { key:'roller', f:'VfFVbqQTaomcZRxboJicieJunrg', name:'压路机', en:'Road Roller', grp:'工程机械',
+    tag:'没有普通轮子，前面是一个大铁滚筒，来回滚就把路压平了。',
+    spots:['前面一个亮闪闪的大钢轮', '开起来很慢很慢', '它滚过的地方变得平平的'] },
+  { key:'forklift', f:'Pi8Cbkhhmowz2Sx8BZyc3ZjWnjh', name:'叉车', en:'Forklift', grp:'工程机械',
+    tag:'前面有两片铁叉，能把货物举到高高的架子上。',
+    spots:['前面竖着两根高高的门架', '两片铁叉插进托盘底下', '转弯的时候车尾会甩出去'] },
+  { key:'paver', f:'ABYZbrf6Jo6YsMx1OJYcGTCOnXd', name:'摊铺机', en:'Paver', grp:'工程机械',
+    tag:'慢慢往前开，一边把黑黑的沥青平平地铺在地上。',
+    spots:['前面一个大料斗装石子', '底下是履带，走得很稳', '后面跟着压路机把路压平'] },
+  { key:'aerial', f:'EDznbtwmso7kMwxPPkCcG3uenAf', name:'高空作业车', en:'Aerial Platform', grp:'工程机械',
+    tag:'车顶伸出一条会折的胳膊，把工人送到高高的地方修路灯。',
+    spots:['车顶的胳膊能折能伸', '最前面是一个小方篮子', '工作时四只脚撑在地上'] },
+  { key:'police', f:'AmlZbynWbosdJdx7DAzc2t3In4b', name:'警车', en:'Police Car', grp:'应急',
+    tag:'身上白白的、一条蓝带子，车顶的红蓝灯一闪一闪，是抓坏人的车。',
+    spots:['车顶有一排灯，红蓝两个颜色换着闪', '车身侧面一条长长的蓝带子', '它一响，前面的车都要让开'] },
+  { key:'ambulance', f:'XwgAbfGs5oiwQGxZwVTcksgpn5b', name:'救护车', en:'Ambulance', grp:'应急',
+    tag:'白色的方盒子，身上有个红十字，跑得飞快去救人。',
+    spots:['车厢又高又方，里面能躺下病人', '车门上画着红十字', '车尾两扇大门，担架可以直接推进去'] },
+  { key:'fire', f:'Bs5xbuTQjoyFiqxVOHFc69sxnDc', name:'消防车', en:'Fire Truck', grp:'应急',
+    tag:'全身红色，车顶架着长长的梯子，冲去灭火的英雄车。',
+    spots:['通身红色，马路上最显眼', '车顶的云梯能伸得很长很长', '车头有一排会闪的警灯'] },
+  { key:'taxi', f:'A9tHb5t6woThY2xSlTsceqZDnnb', name:'出租车', en:'Taxi', grp:'城市服务',
+    tag:'黄绿色的，车顶顶着一个小灯牌，招招手它就停下来。',
+    spots:['车顶那个小灯牌，晚上会亮', '车身颜色和家里的车不一样，一眼能认出来', '后面有车门，乘客从这边上下'] },
+  { key:'water', f:'AIWbbH0Z5o6dRSxj0GecUEKLnPe', name:'洒水车', en:'Water Truck', grp:'城市服务',
+    tag:'一边开一边从下面喷水，把马路洗得干干净净。',
+    spots:['背后背着一个圆圆的大水罐', '车底有一排喷水的小孔', '它开过去，地面就湿了'] },
+  { key:'sweeper', f:'IGyFbcsfloA7PPxzx3AcAWcTnCv', name:'扫路车', en:'Street Sweeper', grp:'城市服务',
+    tag:'车底有转圈的刷子，把地上的脏东西都扫进肚子里。',
+    spots:['车底两个圆刷子转啊转', '后面背着一个大垃圾箱', '它开过去，路面就干净了'] },
+  { key:'garbage', f:'Zu27bhnFOo8wgJxIR87cX8c0nEJ', name:'垃圾车', en:'Garbage Truck', grp:'城市服务',
+    tag:'会吃垃圾的大车，能把整个垃圾桶举起来倒进肚子。',
+    spots:['车尾有一个能举起来的斗', '车身上的盖子会压下来', '早上常常在小区里见到它'] },
+  { key:'tow', f:'LORDbGxhLo5Vk0xPWjmcKbn8nBL', name:'清障车', en:'Tow Truck', grp:'城市服务',
+    tag:'车尾有一条胳膊，专门把坏掉的车拖走。',
+    spots:['车尾有一块能放下来的平板', '有钢丝绳和转动的绞盘', '车顶装着黄黄的警灯'] },
+  { key:'snow', f:'D3kobWj2Kof1kgxorlJcoBjtnng', name:'除雪车', en:'Snow Plow', grp:'城市服务',
+    tag:'车头装一把大铲子，把路上的雪推到两边去。',
+    spots:['车头一把弯弯的大铲', '铲子下面有一条橡胶边', '只在会下雪的地方才有'] },
+  { key:'tractor', f:'NQyPbJCQuoMAgBxB80TcTkHLnIe', name:'拖拉机', en:'Tractor', grp:'农业',
+    tag:'后轮特别大，力气也特别大，在田里拉着农具干活。',
+    spots:['后面两个轮子比前面大一圈', '轮子上有很深很深的花纹', '车尾能挂犁，也能挂拖车'] },
+  { key:'combine', f:'HN3lbGNoRooutxxX8EAcvkhCnPh', name:'收割机', en:'Combine Harvester', grp:'农业',
+    tag:'一台会走的工厂，把麦子割下来、脱粒、再装进仓里。',
+    spots:['车头一个宽宽的大梳子', '旁边伸出一根卸粮筒', '肚子里能装好几百斤粮食'] },
+  { key:'moto', f:'JCyAbcUddono0GxmsyLc1tiDnGd', name:'摩托车', en:'Motorcycle', grp:'两轮',
+    tag:'只有两个轮子，骑上去一定要戴头盔。',
+    spots:['两个轮子，一大一小', '发动机露在外面', '转弯的时候整个人要歪过去'] },
+  { key:'tram2', f:'VrrSbHTWloPuS5xhcn4cxVeCnkh', name:'有轨电车', en:'Tram', grp:'轨道',
+    tag:'走在两条铁轨上，车顶有一根杆子接着电线。',
+    spots:['车顶的杆子搭在电线上', '轮子卡在铁轨里走', '开起来会叮叮当当地响'] },
+  { key:'subway', f:'Fhnlb80vCoqIMrxsdQGcHCUwncf', name:'地铁', en:'Subway', grp:'轨道',
+    tag:'在地底下跑的长长列车，一次能装好多人。',
+    spots:['一节一节连得很长', '每节车厢都有好几扇门', '它跑在地下的隧道里'] }
+];
+
+const gal = document.getElementById('gal');
+const gdet = document.getElementById('gdet');
+const galGrid = document.getElementById('galGrid');
+
+const GAL_CATS = ['全部','乘用车','客车','货车','工程机械','应急','城市服务','农业','两轮','轨道'];
+const galFilter = document.getElementById('galFilter');
+let galCat = '全部';
+GAL_CATS.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'chip' + (c === '全部' ? ' on' : '');
+  b.dataset.c = c;
+  b.innerHTML = '<span>' + c + '</span>';
+  b.addEventListener('click', () => {
+    galCat = c;
+    [...galFilter.children].forEach(x => x.classList.toggle('on', x.dataset.c === c));
+    [...galGrid.children].forEach((el, i) => {
+      el.style.display = (c === '全部' || GALLERY[i].grp === c) ? '' : 'none';
+    });
+  });
+  galFilter.appendChild(b);
+});
+const gcatParam = new URLSearchParams(location.search).get('galcat');
+if (gcatParam && GAL_CATS.includes(gcatParam)) {
+  galCat = gcatParam;
+  [...galFilter.children].forEach(x => x.classList.toggle('on', x.dataset.c === gcatParam));
+}
+
+GALLERY.forEach((g, i) => {
+  const b = document.createElement('button');
+  b.className = 'gcard';
+  b.innerHTML = '<img src="' + GAL_BASE + g.f + '" alt="' + g.name + '" loading="lazy" />' +
+    '<div class="cap"><b>' + g.name + '</b><span>' + g.en + '</span></div>';
+  b.addEventListener('click', () => openGalDetail(i));
+  galGrid.appendChild(b);
+});
+[...galGrid.children].forEach((el, i) => {
+  el.style.display = (galCat === '全部' || GALLERY[i].grp === galCat) ? '' : 'none';
+});
+
+let galIdx = 0;
+function openGalDetail(i){
+  galIdx = i;
+  const g = GALLERY[i];
+  document.getElementById('gdetImg').src = GAL_BASE + g.f;
+  document.getElementById('gdetName').textContent = g.name;
+  document.getElementById('gdetEn').textContent = g.en;
+  document.getElementById('gdetTag').textContent = g.tag;
+  document.getElementById('gdetSpots').innerHTML = g.spots.map(t => '<li>' + t + '</li>').join('');
+  gdet.classList.add('show');
+  syncSwitcher(i);
+  speak(g, true);
+  setTimeout(galArm, 0);
+}
+
+document.getElementById('btnGallery').addEventListener('click', () => {
+  gal.classList.add('show');
+  stopTour();
+});
+document.getElementById('galClose').addEventListener('click', () => gal.classList.remove('show'));
+document.getElementById('gdetBack').addEventListener('click', () => {
+  if (typeof galStopTimer === 'function') galStopTimer();
+  gdet.classList.remove('show');
+  stopAudio();
+});
+gdetSpeak.addEventListener('click', () => {
+  const g = GALLERY[galIdx];
+  speak(g, true);
+});
+const _q = new URLSearchParams(location.search);
+if (_q.get('gal')) { gal.classList.add('show'); if (_q.get('open') !== null) openGalDetail(+_q.get('open')); }
+
+/* ---------- 底部切换器：左右箭头 + 名称 + 缩略图条 ---------- */
+var gswBuilt = false;
+
+function galVisibleList(){
+  return GALLERY.map((g, i) => i).filter(i => galCat === '全部' || GALLERY[i].grp === galCat);
+}
+
+function syncSwitcher(i){
+  const gswStrip = document.getElementById('gswStrip');
+  const gswName = document.getElementById('gswName');
+  if (!gswBuilt) {
+    GALLERY.forEach((g, k) => {
+      const b = document.createElement('button');
+      b.className = 'gswThumb';
+      b.dataset.i = k;
+      b.title = g.name;
+      b.innerHTML = '<img src="' + GAL_BASE + g.f + '" alt="' + g.name + '" loading="lazy" />';
+      b.addEventListener('click', () => openGalDetail(k));
+      gswStrip.appendChild(b);
+    });
+    gswBuilt = true;
+  }
+  gswName.textContent = GALLERY[i].name;
+  [...gswStrip.children].forEach((el, k) => {
+    const visible = galCat === '全部' || GALLERY[k].grp === galCat;
+    el.style.display = visible ? '' : 'none';
+    el.classList.toggle('on', k === i);
+  });
+  const act = gswStrip.children[i];
+  if (act) act.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+function galStep(dir){
+  const list = galVisibleList();
+  if (!list.length) return;
+  const p = list.indexOf(galIdx);
+  const n = list[(p + dir + list.length) % list.length];
+  openGalDetail(n);
+}
+
+/* ---------- 自动播放：讲完一台自动翻到下一台 ---------- */
+var galAuto = true, galTimer = null;
+const gAutoBtn = document.getElementById('gAuto');
+const gswProg = document.getElementById('gswProg');
+
+function galStopTimer(){
+  clearTimeout(galTimer);
+  galTimer = null;
+  gswProg.style.transition = 'none';
+  gswProg.style.width = '0%';
+}
+
+function galDwell(ms){
+  clearTimeout(galTimer);
+  gswProg.style.transition = 'none';
+  gswProg.style.width = '0%';
+  void gswProg.offsetWidth;                       // 强制回流，让进度条从头开始
+  gswProg.style.transition = 'width ' + ms + 'ms linear';
+  gswProg.style.width = '100%';
+  galTimer = setTimeout(() => {
+    if (!galAuto) return;
+    if (!gdet.classList.contains('show')) return;
+    galStep(1);
+  }, ms);
+}
+
+/* 有配音就按配音时长走，没有就当 9 秒 */
+function galArm(){
+  if (!galAuto || !gdet.classList.contains('show')) return;
+  const arm = () => {
+    if (!galAuto || !gdet.classList.contains('show')) return;
+    const d = narration.duration;
+    galDwell(isFinite(d) && d > 0.5 ? Math.round(d * 1000) + 1100 : 9000);
+  };
+  if (isFinite(narration.duration) && narration.duration > 0.5) arm();
+  else setTimeout(arm, 650);
+}
+
+function setGalAuto(on){
+  galAuto = on;
+  gAutoBtn.classList.toggle('on', on);
+  gAutoBtn.querySelector('span').textContent = on ? '⏸ 自动播放' : '▶ 自动播放';
+  if (on) galArm();
+  else galStopTimer();
+}
+
+gAutoBtn.addEventListener('click', () => setGalAuto(!galAuto));
+
+/* 配音播完，稍等一下再翻页（比按时长等的上限更快） */
+narration.addEventListener('ended', () => {
+  if (!galAuto || !gdet.classList.contains('show')) return;
+  galDwell(800);
+});
+
+gdetSpeak.addEventListener('click', () => { if (galAuto) galArm(); });
+
+/* 切到后台先停，回来接着播 */
+document.addEventListener('visibilitychange', () => {
+  if (!gdet.classList.contains('show')) return;
+  if (document.hidden) galStopTimer();
+  else galArm();
+});
+
+document.getElementById('gPrev').addEventListener('click', () => galStep(-1));
+document.getElementById('gNext').addEventListener('click', () => galStep(1));
+document.getElementById('gswSpk').addEventListener('click', () => speak(GALLERY[galIdx], true));
+
+/* 手机上左右滑动也能换 */
+const gdetImg = document.getElementById('gdetImg');
+let swipeX = null;
+gdetImg.addEventListener('touchstart', e => { swipeX = e.touches[0].clientX; }, { passive: true });
+gdetImg.addEventListener('touchend', e => {
+  if (swipeX === null) return;
+  const dx = e.changedTouches[0].clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(dx) > 46) galStep(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (gdet.classList.contains('show')) document.getElementById('gdetBack').click();
+    else gal.classList.remove('show');
+    return;
+  }
+  if (!gdet.classList.contains('show')) return;
+  if (e.key === 'ArrowLeft') galStep(-1);
+  if (e.key === 'ArrowRight') galStep(1);
+});
+
+</script>
+</body>
+</html>
