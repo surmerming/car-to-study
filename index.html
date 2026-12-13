@@ -1451,6 +1451,43 @@ let touring = false;
 let tourTimer;
 let playbackId = 0;
 
+/* ---------- 应急车警笛：真实录音，讲解前先响一段 ---------- */
+const SIREN_OF = { fire:'fire', ambulance:'ambulance', police:'police' };
+const SIREN_MS = { fire: 3500, ambulance: 2800, police: 2600 };
+let lastSirenMs = 0;
+const sirenAudio = new Audio();
+sirenAudio.preload = 'auto';
+
+function stopSiren(){
+  sirenAudio.onended = null;
+  sirenAudio.onerror = null;
+  sirenAudio.pause();
+  sirenAudio.removeAttribute('src');
+  sirenAudio.load();
+}
+
+/* 开始播警笛，播完（或文件缺失）再调用 done；返回是否真的需要等 */
+function playSiren(cfg, done){
+  lastSirenMs = 0;
+  stopSiren();                    // 换车时先把上一台的警笛掐掉，普通车也不会被上一段盖住
+  const kind = SIREN_OF[cfg.key];
+  if (!kind) return false;
+  lastSirenMs = SIREN_MS[kind] || 3000;
+  let fired = false;
+  const next = () => {
+    if (fired) return;
+    fired = true;
+    sirenAudio.onended = null;
+    sirenAudio.onerror = null;
+    done();
+  };
+  sirenAudio.onended = next;
+  sirenAudio.onerror = next;      // 音频缺失就跳过警笛，直接进入讲解
+  sirenAudio.src = 'assets/audio/siren/' + kind + '.mp3';
+  sirenAudio.play().catch(next);
+  return true;
+}
+
 function setSpeaking(enabled){
   speakOn = enabled;
   btnSpeak.classList.toggle('on', enabled);
@@ -1459,6 +1496,7 @@ function setSpeaking(enabled){
 
 function stopAudio(){
   playbackId++;
+  stopSiren();
   narration.onended = null;
   narration.onerror = null;
   narration.pause();
@@ -1483,21 +1521,32 @@ function speak(cfg, gallery = false){
   clearTimeout(tourTimer);
   const id = ++playbackId;
   const label = (gallery ? gdetSpeak : btnSpeak).querySelector('span');
-  if (gallery) label.textContent = '🔊 再听一次';
-  label.textContent = gallery ? '🔊 再听一次' : '读给我听';
-  narration.src = 'assets/audio/' + (cfg.voice || cfg.key) + '.mp3';
-  narration.onended = () => {
-    if (id !== playbackId || gallery || !narration.ended) return;
-    if (touring) scheduleNext(700);
-    else setSpeaking(false);
-  };
+  const idle = gallery ? '🔊 再听一次' : '读给我听';
+  const src = 'assets/audio/' + (cfg.voice || cfg.key) + '.mp3';
+
   function failed(error){
     if (id !== playbackId) return;
     if (!gallery) stopTour();
     label.textContent = error.name === 'NotAllowedError' ? '读给我听' : '点击重试朗读';
   }
+
   narration.onerror = failed;
-  narration.play().catch(failed);
+  narration.src = src;          // 警笛期间就把新音频挂上，图鉴自动播放才能拿到正确时长
+
+  function narrate(){
+    if (id !== playbackId) return;
+    label.textContent = gallery ? idle : (speakOn ? '停止朗读' : '读给我听');
+    narration.onended = () => {
+      if (id !== playbackId || gallery || !narration.ended) return;
+      if (touring) scheduleNext(700);
+      else setSpeaking(false);
+    };
+    narration.play().catch(failed);
+  }
+
+  const hasSiren = playSiren(cfg, narrate);   // 警车 / 消防车 / 救护车：先响一段真实警笛
+  if (hasSiren) label.textContent = '🚨 警笛…';
+  else narrate();
 }
 
 btnSpeak.addEventListener('click', () => {
@@ -1866,7 +1915,8 @@ function galArm(){
   const arm = () => {
     if (!galAuto || !gdet.classList.contains('show')) return;
     const d = narration.duration;
-    galDwell(isFinite(d) && d > 0.5 ? Math.round(d * 1000) + 1100 : 9000);
+    const story = isFinite(d) && d > 0.5 ? Math.round(d * 1000) + 1100 : 9000;
+    galDwell(story + lastSirenMs);
   };
   if (isFinite(narration.duration) && narration.duration > 0.5) arm();
   else setTimeout(arm, 650);

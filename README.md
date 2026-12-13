@@ -35,6 +35,7 @@ index.html              单文件站点（3D 展台 + 真实图鉴 + 配音逻�
 race.html               福宝杯卡丁车赛（选车 + 环道 + 驾驶物理 + AI + 结算）
 assets/models/*.glb     18 台可开上赛道的车模
 assets/audio/*.mp3      40 段图鉴配音 + 主展区配音（相对路径引用）
+assets/audio/siren/*.mp3 警车/消防车/救护车的警笛（讲解前先播，CC0 / CC BY-SA 4.0）
 assets/*.jpg            图鉴原图本地备份（网页实际走平台 CDN，不依赖它）
 scripts/serve.mjs       本地静态服务器
 scripts/pack.mjs        打包 dist/，供 lark-cli 整包发布
