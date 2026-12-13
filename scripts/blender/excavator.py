@@ -53,7 +53,7 @@ def build():
     yellow = cl.new_material("paint", (0.92, 0.68, 0.06), metallic=0.30, rough=0.32, coat=0.6)
     dark = cl.new_material("trim", (0.055, 0.058, 0.062), rough=0.62)
     steel = cl.new_material("chrome", (0.74, 0.76, 0.79), metallic=1.0, rough=0.26)
-    glass = cl.new_material("glass", (0.03, 0.06, 0.09), rough=0.10)
+    glass = cl.make_glass()
     track = cl.new_material("track", (0.045, 0.045, 0.05), rough=0.85)
     lamp = cl.new_material("lamp", (0.88, 0.86, 0.70), rough=0.15, emission=(1.0, 0.95, 0.75))
 
@@ -102,6 +102,12 @@ def build():
     bpy.context.view_layer.objects.active = house
     bpy.ops.object.parent_set(type='OBJECT', keep_transform=True)
     bpy.ops.object.select_all(action='DESELECT')
+
+    # 驾驶室内饰（跟着上车一起转）
+    cl.add_interior("truck", x0=-0.38, x1=1.48, half=0.57, floor_z=1.64, yc=-0.52)
+    for o in list(bpy.context.scene.objects):
+        if o.parent is None and o.name in ("floor", "dash", "seat_base", "seat_back", "steering", "steering_col"):
+            o.parent = house
 
     # ---------------- 大臂
     bpy.ops.object.empty_add(type='PLAIN_AXES', location=P1)

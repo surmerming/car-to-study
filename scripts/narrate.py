@@ -26,14 +26,17 @@ def scan():
             key, name, tag = [re.search(field + r"\s*:\s*'([^']+)'", row)[1]
                               for field in ("key", "name", "tag")]
             spots = ast.literal_eval(re.search(r"spots\s*:\s*(\[.*?\])", row, re.S)[1])
-            yield key, name + "。" + tag + "看这里：" + "，".join(spots) + "。"
+            voice = re.search(r"voice\s*:\s*'([^']+)'", row)
+            yield (voice[1] if voice else key), name + "。" + tag + "看这里：" + "，".join(spots) + "。"
 
 def main():
+    # 主展区（CARS）优先：同一个 key 在图鉴里复用同一段配音，
+    # 但 3D 展台文案不同的车可以用 voice: 'xxx3d' 单独出一段。
     jobs = {}
-    for key, text in scan():
-        if key in jobs or not re.fullmatch(r"[a-z0-9_-]+", key):
-            raise ValueError(f"Duplicate or invalid vehicle key: {key}")
-        jobs[key] = text
+    for voice, text in scan():
+        if not re.fullmatch(r"[a-z0-9_-]+", voice):
+            raise ValueError(f"Invalid vehicle voice: {voice}")
+        jobs.setdefault(voice, text)
     OUT.mkdir(parents=True, exist_ok=True)
     keys = sys.argv[1:] or [k for k in jobs if not (OUT / f"{k}.mp3").exists()]
     if set(keys) - jobs.keys():

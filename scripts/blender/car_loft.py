@@ -166,6 +166,80 @@ CARS = {
         wheel_w=0.300,
         lights=dict(head=(-2.420, 0.620, 0.640), tail=(2.760, 0.600, 0.760)),
     ),
+    # SUV：方正、车顶长、离地高，尾门是整扇上掀的
+    "suv": dict(
+        name="SUV",
+        paint=(0.16, 0.19, 0.23),
+        body=[
+            (-2.35, 0.450, 0.340, 0.800),
+            (-2.30, 0.660, 0.320, 0.920),
+            (-2.20, 0.820, 0.310, 0.990),
+            (-2.05, 0.900, 0.300, 1.030),
+            (-1.75, 0.940, 0.300, 1.050),
+            (-1.40, 0.960, 0.300, 1.060),
+            (-0.90, 0.960, 0.300, 1.070),
+            (-0.30, 0.960, 0.300, 1.080),
+            (0.30, 0.960, 0.300, 1.080),
+            (0.90, 0.960, 0.300, 1.080),
+            (1.50, 0.950, 0.300, 1.070),
+            (1.95, 0.930, 0.310, 1.050),
+            (2.20, 0.880, 0.330, 1.020),
+            (2.35, 0.800, 0.360, 0.990),
+            (2.42, 0.700, 0.400, 0.950),
+        ],
+        cabin=[
+            (-1.05, 0.600, 1.000, 1.040, 0.02),
+            (-0.95, 0.800, 1.010, 1.200, 0.05),
+            (-0.75, 0.880, 1.020, 1.450, 0.09),
+            (-0.45, 0.900, 1.030, 1.660, 0.11),
+            (-0.10, 0.910, 1.040, 1.720, 0.12),
+            (0.60, 0.910, 1.050, 1.730, 0.12),
+            (1.30, 0.900, 1.050, 1.720, 0.11),
+            (1.85, 0.880, 1.050, 1.660, 0.10),
+            (2.10, 0.820, 1.050, 1.480, 0.07),
+            (2.22, 0.720, 1.050, 1.200, 0.03),
+        ],
+        wheel_x=(-1.450, 1.480),
+        wheel_r=0.400,
+        wheel_w=0.300,
+        lights=dict(head=(-2.260, 0.660, 0.860), tail=(2.400, 0.660, 0.860)),
+    ),
+    # 越野车：短、窄、特别高，轮子大，轮胎厚
+    "offroad": dict(
+        name="越野车 Off-road",
+        paint=(0.30, 0.34, 0.22),
+        body=[
+            (-2.10, 0.460, 0.480, 0.900),
+            (-2.04, 0.680, 0.460, 1.010),
+            (-1.94, 0.830, 0.450, 1.075),
+            (-1.78, 0.910, 0.440, 1.110),
+            (-1.50, 0.940, 0.440, 1.125),
+            (-1.10, 0.950, 0.440, 1.130),
+            (-0.55, 0.950, 0.440, 1.135),
+            (0.10, 0.950, 0.440, 1.140),
+            (0.75, 0.945, 0.440, 1.140),
+            (1.35, 0.940, 0.450, 1.135),
+            (1.80, 0.920, 0.460, 1.120),
+            (2.02, 0.870, 0.480, 1.090),
+            (2.12, 0.780, 0.510, 1.050),
+        ],
+        cabin=[
+            (-1.02, 0.620, 1.060, 1.090, 0.02),
+            (-0.95, 0.820, 1.070, 1.240, 0.04),
+            (-0.80, 0.890, 1.080, 1.480, 0.08),
+            (-0.55, 0.905, 1.090, 1.720, 0.10),
+            (-0.20, 0.905, 1.100, 1.860, 0.11),
+            (0.40, 0.905, 1.105, 1.880, 0.11),
+            (1.10, 0.900, 1.110, 1.875, 0.10),
+            (1.65, 0.880, 1.110, 1.840, 0.09),
+            (1.95, 0.820, 1.110, 1.720, 0.06),
+            (2.06, 0.720, 1.110, 1.520, 0.03),
+        ],
+        wheel_x=(-1.380, 1.400),
+        wheel_r=0.450,
+        wheel_w=0.340,
+        lights=dict(head=(-2.020, 0.660, 0.940), tail=(2.130, 0.640, 1.000)),
+    ),
 }
 
 
@@ -175,13 +249,20 @@ def clear_scene():
     bpy.context.scene.unit_settings.system = "METRIC"
 
 
-def new_material(name, base, metallic=0.0, rough=0.5, emission=None, coat=0.0):
+def new_material(name, base, metallic=0.0, rough=0.5, emission=None, coat=0.0,
+                 transmission=0.0, alpha=1.0, ior=1.45):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (*base, 1.0)
     bsdf.inputs["Metallic"].default_value = metallic
     bsdf.inputs["Roughness"].default_value = rough
+    try:
+        bsdf.inputs["IOR"].default_value = ior
+        bsdf.inputs["Alpha"].default_value = alpha
+        bsdf.inputs["Transmission Weight"].default_value = transmission
+    except KeyError:
+        pass
     if coat:
         try:
             bsdf.inputs["Coat Weight"].default_value = coat
@@ -191,7 +272,84 @@ def new_material(name, base, metallic=0.0, rough=0.5, emission=None, coat=0.0):
     if emission:
         bsdf.inputs["Emission Color"].default_value = (*emission, 1.0)
         bsdf.inputs["Emission Strength"].default_value = 0.35
+    if alpha < 1.0 or transmission > 0.0:
+        try:
+            mat.surface_render_method = 'DITHERED'
+        except TypeError:
+            pass
     return mat
+
+
+def make_glass(name="glass", tint=(0.52, 0.60, 0.67), rough=0.07,
+               transmission=0.62, alpha=0.50):
+    """有光泽、半透明、能看见车内的车窗玻璃。"""
+    return new_material(name, tint, metallic=0.0, rough=rough, coat=0.3,
+                        transmission=transmission, alpha=alpha, ior=1.45)
+
+
+def add_interior(kind="car", x0=-1.20, x1=1.00, half=0.80, floor_z=0.30, yc=0.0):
+    """按车型摆一套简化内饰：地板、仪表台、座椅、方向盘。
+
+    kind:
+      car   前排双座 + 后排长椅 + 方向盘
+      van / bus / tram  两排长椅
+      truck / cab       单座 + 方向盘
+    yc: 座椅/仪表台横向中心偏移（驾驶室偏置时用）
+    """
+    cabin_mat = new_material("interior", (0.120, 0.125, 0.140), rough=0.8)
+    seat_mat = new_material("seat", (0.200, 0.210, 0.230), rough=0.75)
+
+    # 地板
+    round_box("floor", ((x0 + x1) / 2, yc, floor_z + 0.02),
+              (x1 - x0, half * 1.60, 0.06), cabin_mat, 0.02)
+    # 仪表台（靠前 -X）
+    round_box("dash", (x0 + 0.20, yc, floor_z + 0.40),
+              (0.30, half * 1.55, 0.30), cabin_mat, 0.04)
+
+    if kind == "car":
+        for sy in (yc - 0.36, yc + 0.36):  # 前排双座
+            round_box("seat_base_f", (x0 + 0.62, sy, floor_z + 0.14),
+                      (0.42, 0.44, 0.14), seat_mat, 0.05)
+            round_box("seat_back_f", (x0 + 0.50, sy, floor_z + 0.42),
+                      (0.12, 0.44, 0.50), seat_mat, 0.05)
+        # 后排长椅
+        round_box("seat_base_r", (x1 - 0.45, yc, floor_z + 0.14),
+                  (0.46, half * 1.50, 0.14), seat_mat, 0.05)
+        round_box("seat_back_r", (x1 - 0.34, yc, floor_z + 0.42),
+                  (0.12, half * 1.50, 0.46), seat_mat, 0.05)
+        _steering(x0 + 0.38, yc - 0.36, floor_z + 0.46, cabin_mat)
+    elif kind in ("van", "bus", "tram"):
+        for cx in (x0 + 0.60, x1 - 0.60):
+            round_box("seat_base", (cx, yc, floor_z + 0.14),
+                      (0.50, half * 1.50, 0.14), seat_mat, 0.05)
+            round_box("seat_back", (cx - 0.12, yc, floor_z + 0.42),
+                      (0.12, half * 1.50, 0.46), seat_mat, 0.05)
+        _steering(x0 + 0.38, yc - 0.36, floor_z + 0.46, cabin_mat)
+    elif kind in ("truck", "cab"):
+        round_box("seat_base", (x0 + 0.60, yc, floor_z + 0.14),
+                  (0.42, 0.46, 0.14), seat_mat, 0.05)
+        round_box("seat_back", (x0 + 0.50, yc, floor_z + 0.42),
+                  (0.12, 0.46, 0.50), seat_mat, 0.05)
+        _steering(x0 + 0.38, yc - 0.36, floor_z + 0.46, cabin_mat)
+
+    return cabin_mat, seat_mat
+
+
+def _steering(x, y, z, mat):
+    """方向盘圆环 + 立柱，朝驾驶员略向后仰。"""
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.018,
+                                     location=(x, y, z),
+                                     rotation=(0, math.radians(62), 0))
+    wheel = bpy.context.object
+    wheel.name = "steering"
+    wheel.data.materials.append(mat)
+    smooth(wheel)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.02, depth=0.22,
+                                       location=(x + 0.06, y, z - 0.08),
+                                       rotation=(0, math.radians(62), 0))
+    col = bpy.context.object
+    col.name = "steering_col"
+    col.data.materials.append(mat)
 
 
 def ring(w, zb, zt, seg=36, r_top=0.10, r_bot=0.05, tumble=0.0, belt=0.0):
@@ -421,7 +579,7 @@ def build(car_key):
     clear_scene()
 
     paint = new_material("paint", cfg["paint"], metallic=0.42, rough=0.24, coat=1.0)
-    glass = new_material("glass", (0.016, 0.021, 0.030), metallic=0.0, rough=0.10)
+    glass = make_glass()
     rubber = new_material("tire", (0.018, 0.018, 0.020), rough=0.88)
     chrome = new_material("chrome", (0.78, 0.80, 0.84), metallic=1.0, rough=0.16)
     trim = new_material("trim", (0.022, 0.022, 0.024), rough=0.55)

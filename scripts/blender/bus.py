@@ -52,7 +52,7 @@ def build():
     yellow = cl.new_material("paint", (0.95, 0.72, 0.08), metallic=0.35, rough=0.28, coat=0.7)
     white = cl.new_material("white", (0.92, 0.93, 0.94), rough=0.38)
     dark = cl.new_material("trim", (0.045, 0.048, 0.052), rough=0.55)
-    glass = cl.new_material("glass", (0.02, 0.036, 0.05), rough=0.10)
+    glass = cl.make_glass()
     steel = cl.new_material("chrome", (0.76, 0.78, 0.81), metallic=1.0, rough=0.22)
     rubber = cl.new_material("tire", (0.018, 0.018, 0.020), rough=0.9)
     lamp = cl.new_material("lamp", (0.88, 0.86, 0.76), rough=0.12, emission=(1.0, 0.95, 0.8))
@@ -140,6 +140,7 @@ def build():
     g.name = "ground"
     g.data.materials.append(cl.new_material("ground", (0.255, 0.265, 0.285), rough=1.0))
 
+    cl.add_interior("bus", x0=-5.6, x1=5.62, half=1.26, floor_z=0.4)
     cl.setup_lighting()
     return doors
 

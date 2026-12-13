@@ -49,7 +49,7 @@ def build():
     drumw = cl.new_material("drum_paint", (0.93, 0.94, 0.95), metallic=0.30, rough=0.28, coat=0.6)
     dark = cl.new_material("trim", (0.055, 0.058, 0.062), rough=0.55)
     steel = cl.new_material("chrome", (0.76, 0.78, 0.81), metallic=1.0, rough=0.22)
-    glass = cl.new_material("glass", (0.02, 0.026, 0.034), rough=0.10)
+    glass = cl.make_glass()
     rubber = cl.new_material("tire", (0.018, 0.018, 0.020), rough=0.9)
     lamp = cl.new_material("lamp", (0.85, 0.86, 0.85), rough=0.12, emission=(0.9, 0.9, 0.85))
 
@@ -191,6 +191,7 @@ def build():
     g.name = "ground"
     g.data.materials.append(cl.new_material("ground", (0.255, 0.265, 0.285), rough=1.0))
 
+    cl.add_interior("truck", x0=-4.55, x1=-2.7, half=1.22, floor_z=1.2)
     cl.setup_lighting()
     return {}
 

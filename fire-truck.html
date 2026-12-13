@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>消防车拆拆拼拼</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{
+    --red:#e84545; --red-dark:#a82222; --sky:#e8f4ff; --grass:#b7e4a8;
+    --ink:#333; --card:#ffffff; --bg:#fff6ec;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{
+    position:sticky; top:0; z-index:10; width:100%;
+    background:#fff; box-shadow:0 2px 10px rgba(0,0,0,.08);
+    padding:14px 20px; display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  header h1{font-size:26px; font-weight:900; color:var(--red-dark);}
+  header p{font-size:14px; color:#777;}
+
+  .stage-wrap{width:100%; max-width:1000px; padding:16px 12px;}
+  svg#stage{width:100%; height:auto; display:block;}
+
+  /* ===== 零件 ===== */
+  .part{
+    cursor:pointer;
+    transition:transform .7s cubic-bezier(.34,1.3,.5,1), filter .3s ease, opacity .5s ease;
+    transform-box:fill-box; transform-origin:center;
+  }
+  .part.broken{ filter:drop-shadow(0 6px 6px rgba(0,0,0,.18)); }
+  .part.selected{ filter:brightness(1.08) drop-shadow(0 0 10px #ffd24d); }
+
+  /* ===== 提示气泡 ===== */
+  .bubble{
+    margin:6px auto 0; max-width:640px; text-align:center;
+    background:#fff; border:3px dashed var(--red); border-radius:20px;
+    padding:12px 18px; font-size:20px; font-weight:700; color:var(--red-dark);
+    min-height:52px; display:flex; align-items:center; justify-content:center;
+  }
+  .bubble span{white-space:nowrap;}
+
+  /* ===== 按钮区 ===== */
+  .controls{
+    display:flex; gap:18px; justify-content:center; flex-wrap:wrap;
+    padding:18px 12px 30px;
+  }
+  .btn{
+    border:none; border-radius:26px; padding:18px 34px;
+    font-size:22px; font-weight:900; color:#fff; cursor:pointer;
+    font-family:inherit; letter-spacing:1px;
+    box-shadow:0 6px 0 rgba(0,0,0,.18); transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.18);}
+  .btn.break{background:linear-gradient(180deg,#ff7a59,#e84545);}
+  .btn.build{background:linear-gradient(180deg,#5cc97a,#2f9e54);}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  /* ===== 零件标签条 ===== */
+  .tags{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding:0 12px 10px;}
+  .tag{
+    background:#fff; border:2px solid #eee; border-radius:14px;
+    padding:8px 14px; font-size:15px; font-weight:700; color:#666;
+  }
+  .tag.on{border-color:var(--red); color:var(--red-dark); background:#fff0f0;}
+
+  @media (max-width:560px){
+    header h1{font-size:21px;}
+    .btn{font-size:18px; padding:15px 24px;}
+    .bubble{font-size:17px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚒 消防车拆拆拼拼</h1>
+  <p>点一点零件认一认，再把它拆开、装回去！</p>
+</header>
+
+<div class="stage-wrap">
+  <svg id="stage" viewBox="0 0 960 560" aria-label="消防车拆解组装舞台">
+    <!-- 背景 -->
+    <rect x="0" y="0" width="960" height="560" fill="#e8f4ff"/>
+    <!-- 太阳 -->
+    <circle cx="110" cy="110" r="42" fill="#ffd966"/>
+    <g stroke="#ffd966" stroke-width="6" stroke-linecap="round">
+      <line x1="110" y1="48" x2="110" y2="62"/><line x1="110" y1="158" x2="110" y2="172"/>
+      <line x1="48" y1="110" x2="62" y2="110"/><line x1="158" y1="110" x2="172" y2="110"/>
+      <line x1="68" y1="68" x2="78" y2="78"/><line x1="142" y1="142" x2="152" y2="152"/>
+      <line x1="68" y1="152" x2="78" y2="142"/><line x1="142" y1="78" x2="152" y2="68"/>
+    </g>
+    <!-- 云 -->
+    <g fill="#fff" opacity=".9">
+      <ellipse cx="320" cy="90" rx="48" ry="24"/><ellipse cx="360" cy="80" rx="38" ry="22"/>
+      <ellipse cx="700" cy="120" rx="52" ry="24"/><ellipse cx="740" cy="108" rx="36" ry="20"/>
+    </g>
+    <!-- 地面 -->
+    <rect x="0" y="420" width="960" height="140" fill="#b7e4a8"/>
+    <rect x="0" y="420" width="960" height="10" fill="#9fd88f"/>
+    <!-- 小草点缀 -->
+    <g stroke="#7cbf6a" stroke-width="3" stroke-linecap="round">
+      <line x1="80" y1="450" x2="80" y2="438"/><line x1="92" y1="450" x2="92" y2="440"/>
+      <line x1="860" y1="460" x2="860" y2="448"/><line x1="872" y1="460" x2="872" y2="450"/>
+    </g>
+
+    <!-- ===== 零件：云梯（最上层） ===== -->
+    <g class="part" id="ladle" data-name="云梯" data-broken-x="0" data-broken-y="-110" data-broken-r="14" data-order="8">
+      <g stroke="#c93030" stroke-width="10" stroke-linecap="round">
+        <line x1="380" y1="172" x2="640" y2="150"/>
+        <line x1="380" y1="196" x2="640" y2="174"/>
+      </g>
+      <g stroke="#c93030" stroke-width="7" stroke-linecap="round">
+        <line x1="410" y1="170" x2="410" y2="194"/>
+        <line x1="470" y1="165" x2="470" y2="189"/>
+        <line x1="530" y1="160" x2="530" y2="184"/>
+        <line x1="590" y1="155" x2="590" y2="179"/>
+      </g>
+    </g>
+
+    <!-- ===== 零件：警灯 ===== -->
+    <g class="part" id="siren" data-name="警灯" data-broken-x="-40" data-broken-y="-100" data-broken-r="0" data-order="7">
+      <rect x="222" y="210" width="56" height="14" rx="6" fill="#7a1b1b"/>
+      <circle cx="250" cy="198" r="18" fill="#ff5a5a" stroke="#a82222" stroke-width="3"/>
+      <ellipse cx="244" cy="192" rx="6" ry="4" fill="#ffb3b3"/>
+    </g>
+
+    <!-- ===== 零件：车厢 ===== -->
+    <g class="part" id="body" data-name="车厢" data-broken-x="60" data-broken-y="-80" data-broken-r="6" data-order="2">
+      <rect x="350" y="210" width="350" height="132" rx="18" fill="#e84545" stroke="#a82222" stroke-width="3"/>
+      <rect x="360" y="268" width="330" height="22" fill="#ffffff" opacity=".92"/>
+      <line x1="500" y1="220" x2="500" y2="332" stroke="#a82222" stroke-width="3" opacity=".5"/>
+      <rect x="370" y="224" width="110" height="30" rx="8" fill="#ff8a8a" opacity=".6"/>
+      <text x="560" y="320" font-size="22" font-weight="900" fill="#fff" text-anchor="middle">消防车</text>
+    </g>
+
+    <!-- ===== 零件：水管卷盘（贴在车厢外侧，上层） ===== -->
+    <g class="part" id="hose" data-name="水管卷盘" data-broken-x="-110" data-broken-y="-10" data-broken-r="22" data-order="6">
+      <circle cx="430" cy="252" r="44" fill="#5a2a2a" stroke="#a82222" stroke-width="3"/>
+      <circle cx="430" cy="252" r="30" fill="#e84545" stroke="#fff" stroke-width="3"/>
+      <circle cx="430" cy="252" r="12" fill="#7a1b1b"/>
+      <g stroke="#fff" stroke-width="3" stroke-linecap="round">
+        <line x1="430" y1="222" x2="430" y2="234"/>
+        <line x1="430" y1="270" x2="430" y2="282"/>
+        <line x1="400" y1="252" x2="412" y2="252"/>
+        <line x1="448" y1="252" x2="460" y2="252"/>
+      </g>
+    </g>
+
+    <!-- ===== 零件：驾驶室 ===== -->
+    <g class="part" id="cab" data-name="驾驶室" data-broken-x="-110" data-broken-y="-60" data-broken-r="-10" data-order="3">
+      <rect x="160" y="230" width="190" height="112" rx="18" fill="#e84545" stroke="#a82222" stroke-width="3"/>
+      <rect x="180" y="250" width="72" height="52" rx="10" fill="#bfe6ff" stroke="#a82222" stroke-width="2"/>
+      <rect x="270" y="250" width="60" height="52" rx="10" fill="#bfe6ff" stroke="#a82222" stroke-width="2"/>
+      <rect x="150" y="300" width="22" height="42" rx="6" fill="#c93030" stroke="#a82222" stroke-width="2"/>
+      <circle cx="168" cy="290" r="10" fill="#ffe27a" stroke="#a82222" stroke-width="2"/>
+      <rect x="178" y="316" width="120" height="14" rx="6" fill="#fff" opacity=".9"/>
+    </g>
+
+    <!-- ===== 零件：底盘 ===== -->
+    <g class="part" id="chassis" data-name="底盘" data-broken-x="0" data-broken-y="90" data-broken-r="0" data-order="1">
+      <rect x="150" y="332" width="560" height="36" rx="12" fill="#d93636" stroke="#a82222" stroke-width="3"/>
+    </g>
+
+    <!-- ===== 零件：前轮 ===== -->
+    <g class="part" id="wheelFront" data-name="前轮" data-broken-x="-90" data-broken-y="70" data-broken-r="-35" data-order="5">
+      <circle cx="230" cy="372" r="46" fill="#2b2b2b" stroke="#111" stroke-width="3"/>
+      <circle cx="230" cy="372" r="24" fill="#cfcfcf" stroke="#888" stroke-width="3"/>
+      <circle cx="230" cy="372" r="7" fill="#888"/>
+      <g fill="#888">
+        <circle cx="230" cy="354" r="4"/><circle cx="230" cy="390" r="4"/>
+        <circle cx="212" cy="372" r="4"/><circle cx="248" cy="372" r="4"/>
+      </g>
+    </g>
+
+    <!-- ===== 零件：后轮 ===== -->
+    <g class="part" id="wheelRear" data-name="后轮" data-broken-x="100" data-broken-y="70" data-broken-r="35" data-order="4">
+      <circle cx="560" cy="372" r="46" fill="#2b2b2b" stroke="#111" stroke-width="3"/>
+      <circle cx="560" cy="372" r="24" fill="#cfcfcf" stroke="#888" stroke-width="3"/>
+      <circle cx="560" cy="372" r="7" fill="#888"/>
+      <g fill="#888">
+        <circle cx="560" cy="354" r="4"/><circle cx="560" cy="390" r="4"/>
+        <circle cx="542" cy="372" r="4"/><circle cx="578" cy="372" r="4"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="bubble" id="bubble"><span>点一点消防车的零件，认识它们吧！</span></div>
+</div>
+
+<div class="tags" id="tags"></div>
+
+<div class="controls">
+  <button class="btn break" id="btnBreak">🔧 拆开消防车</button>
+  <button class="btn build" id="btnBuild">🧩 装回消防车</button>
+</div>
+
+<script>
+(function(){
+  const parts = Array.from(document.querySelectorAll('.part'));
+  const bubble = document.querySelector('#bubble span');
+  const tagsBox = document.getElementById('tags');
+  const btnBreak = document.getElementById('btnBreak');
+  const btnBuild = document.getElementById('btnBuild');
+
+  // 按装配顺序生成标签
+  const ordered = parts.slice().sort((a,b)=> (+a.dataset.order) - (+b.dataset.order));
+  ordered.forEach(p=>{
+    const t = document.createElement('div');
+    t.className = 'tag'; t.textContent = p.dataset.name; t.dataset.id = p.id;
+    tagsBox.appendChild(t);
+  });
+
+  let state = 'assembled'; // assembled | broken
+  let selected = null;
+
+  function setPartBroken(p, broken){
+    const x = p.dataset.brokenX, y = p.dataset.brokenY, r = p.dataset.brokenR;
+    p.style.transform = broken ? `translate(${x}px, ${y}px) rotate(${r}deg)` : '';
+  }
+
+  function selectPart(p){
+    if(selected) selected.classList.remove('selected');
+    selected = p;
+    p.classList.add('selected');
+    bubble.textContent = '这是：' + p.dataset.name + ' 🚒';
+    document.querySelectorAll('.tag').forEach(t=>{
+      t.classList.toggle('on', t.dataset.id === p.id);
+    });
+  }
+
+  parts.forEach(p=>{
+    p.addEventListener('click', ()=> selectPart(p));
+  });
+
+  // 拆开：按拆解顺序（倒序装配）错开动画
+  btnBreak.addEventListener('click', ()=>{
+    if(state === 'broken') return;
+    state = 'breaking';
+    btnBreak.disabled = true;
+    const breakOrder = ordered.slice().reverse(); // 云梯先飞，底盘最后落
+    breakOrder.forEach((p, i)=>{
+      p.style.transitionDelay = (i * 100) + 'ms';
+      setPartBroken(p, true);
+    });
+    setTimeout(()=>{
+      state = 'broken';
+      bubble.textContent = '看！消防车被拆成零件啦 🔍';
+      btnBuild.disabled = false;
+    }, breakOrder.length * 100 + 700);
+  });
+
+  // 装回：按装配顺序逐个归位
+  btnBuild.addEventListener('click', ()=>{
+    if(state === 'assembled') return;
+    state = 'building';
+    btnBuild.disabled = true;
+    ordered.forEach((p, i)=>{
+      p.style.transitionDelay = (i * 120) + 'ms';
+      setPartBroken(p, false);
+    });
+    setTimeout(()=>{
+      state = 'assembled';
+      parts.forEach(p=>{ p.style.transitionDelay = '0ms'; });
+      bubble.textContent = '消防车组装好啦！🎉 真棒！';
+      btnBreak.disabled = false;
+    }, ordered.length * 120 + 700);
+  });
+})();
+</script>
+</body>
+</html>

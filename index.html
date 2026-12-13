@@ -29,6 +29,14 @@
   }
   .head h1{font-size:21px;font-weight:900;letter-spacing:.08em;line-height:1.2}
   .head p{font-size:11px;color:#8ba0c6;margin-top:4px;letter-spacing:.16em}
+  .head .raceLink{
+    margin-left:10px;pointer-events:auto;text-decoration:none;white-space:nowrap;
+    font-size:12px;font-weight:800;letter-spacing:.06em;color:#241a00;
+    background:linear-gradient(180deg,#ffe07a,#ffc21f);padding:9px 14px;border-radius:11px;
+    box-shadow:0 8px 22px rgba(255,180,30,.26),inset 0 1px rgba(255,255,255,.7);
+    transition:transform .15s,box-shadow .15s;
+  }
+  .head .raceLink:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(255,180,30,.36),inset 0 1px rgba(255,255,255,.7)}
 
   /* ===== 左侧车型信息 ===== */
   .info{
@@ -67,6 +75,20 @@
   /* ===== 右上工具 ===== */
   .tools{right:22px;top:20px;display:flex;gap:7px}
   .tools .chip{padding:8px 12px}
+  #btnColor{display:inline-flex;align-items:center;gap:7px}
+  #btnColor i{
+    width:12px;height:12px;border-radius:50%;background:#2f6fd0;
+    box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 8px rgba(0,0,0,.35) inset;
+    transition:background .22s,transform .22s,box-shadow .22s;
+  }
+  #btnColor.pop i{transform:scale(1.45);box-shadow:0 0 0 1px rgba(255,255,255,.8),0 0 12px rgba(255,255,255,.45)}
+  .paintToast{
+    position:fixed;left:50%;bottom:24%;transform:translate(-50%,10px);
+    padding:8px 18px;border-radius:999px;font-size:14px;font-weight:800;letter-spacing:.1em;
+    color:#eaf1ff;background:rgba(10,16,30,.86);border:1px solid rgba(120,160,255,.32);
+    backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;
+  }
+  .paintToast.on{opacity:1;transform:translate(-50%,0)}
 
   /* ===== 底部车型条 ===== */
   .cars{
@@ -213,6 +235,7 @@
       <h1>小小车展</h1>
       <p>汽车大家族 · 转一转 看一看</p>
     </div>
+    <a class="raceLink" href="./race.html">🏁 卡丁车赛</a>
   </header>
 
   <section class="hud info" id="info">
@@ -227,7 +250,8 @@
 
   <div class="hud tools">
     <button class="chip on" id="btnSpin"><span>自动旋转</span></button>
-    <button class="chip" id="btnColor"><span>换颜色</span></button>
+    <button class="chip" id="btnColor" title="给车换一种车漆"><i id="colorDot"></i><span>换颜色</span></button>
+    <div class="paintToast" id="paintToast"></div>
     <button class="chip" id="btnSpeak"><span>读给我听</span></button>
     <button class="chip" id="btnTour"><span>巡演</span></button>
   </div>
@@ -302,25 +326,12 @@ const CARS = [
     boxes:[]
   },
   {
-    key:'hatch', name:'两厢车', en:'Hatchback', icon:'🚙', color:'#2ec4a6',
-    tag:'短短的、圆滚滚的，在城里钻来钻去最灵活。',
-    shape:'屁股是斜着溜下去的，没有单独的小尾巴，所以叫"两厢"。',
-    spots:['车身短，一把方向就能掉头','后备箱和车厢是连在一起的一整块','后门一掀就开，像个大柜子'],
-    real:'大众高尔夫 · 本田飞度 · 五菱缤果 · MINI',
-    W:1.72, H:1.44, axles:[1.18,-1.22], wheelR:0.30, wheelW:0.21, lightY:0.72,
-    points:[[1.84,0.30],[1.86,0.60],[1.74,0.78],[1.10,0.84],[0.66,0.88],[-0.28,1.44],[-1.34,1.42],[-1.70,1.14],[-1.80,0.78],[-1.78,0.30]],
-    windows:[[[0.42,0.95],[-0.24,1.34],[-1.24,1.32],[-1.60,1.00]]],
-    windshieldEdge:[4,5],
-    rearEdge:[6,7],
-    pillar:[-0.52,0.97,1.33],
-    boxes:[]
-  },
-  {
     key:'suv', name:'SUV', en:'SUV', icon:'🚐', color:'#3d8f4e',
     tag:'又高又大，能装人、能装行李，还能走烂路。',
     shape:'车顶高、底盘高，四个轮子也大，看起来很壮。',
     spots:['坐进去像坐小凳子，看得远','后备箱特别大，能塞下自行车','车顶还有两根行李架'],
     real:'特斯拉Model Y · 问界M9 · 理想L9 · 路虎卫士',
+    model:'assets/models/suv.glb',
     W:1.96, H:1.78, axles:[1.52,-1.55], wheelR:0.38, wheelW:0.26, lightY:0.86,
     points:[[2.36,0.44],[2.40,0.80],[2.30,1.02],[1.46,1.10],[0.98,1.14],[-0.10,1.74],[-1.60,1.74],[-2.08,1.18],[-2.30,1.06],[-2.34,0.44]],
     windows:[[[0.62,1.20],[-0.10,1.64],[-1.52,1.64],[-2.00,1.14]]],
@@ -334,6 +345,7 @@ const CARS = [
   },
   {
     key:'van', name:'MPV', en:'MPV / Van', icon:'🚌', color:'#e8ecf2',
+    model:'assets/models/mpv.glb',
     tag:'一家老小出门的"移动客厅"，能坐七个人。',
     shape:'像一块面包，车头很短，车厢一直方到尾巴。',
     spots:['侧滑门往旁边滑开，不占地方','第二排是两个"大沙发"','车顶高，小朋友站着都不碰头'],
@@ -436,7 +448,23 @@ const CARS = [
     ladder:true
   },
   {
+    key:'police', name:'警车', en:'Police Car', icon:'🚓', color:'#f0f1f2', voice:'police3d',
+    model:'assets/models/police.glb',
+    tag:'白色车身、黑白棋盘条纹，车顶红蓝灯一闪一闪，是抓坏人的车。',
+    shape:'就是一辆普通四门轿车，车顶多了一排警灯，侧面贴着黑白格子条。',
+    spots:['车顶一条红蓝警灯，两个颜色换着闪','侧面黑白棋盘条纹，一眼就能认出','车身是四门轿车，前后各一排门'],
+    real:'大众帕萨特警车 · 丰田凯美瑞警车 · 福特探险者警车',
+    W:1.82, H:1.42, axles:[1.42,-1.45], wheelR:0.355, wheelW:0.245, lightY:0.60,
+    points:[[2.30,0.36],[2.22,0.65],[2.08,0.70],[1.60,0.78],[1.15,0.80],[-0.08,1.36],[-0.86,1.34],[-1.52,0.94],[-2.14,0.90],[-2.28,0.62],[-2.28,0.36]],
+    windows:[[[0.56,0.97],[-0.06,1.30],[-0.80,1.28],[-1.38,1.00]]],
+    windshieldEdge:[4,5],
+    rearEdge:[6,7],
+    pillar:[-0.46,0.99,1.29],
+    boxes:[]
+  },
+  {
     key:'f1', name:'F1赛车', en:'Formula 1', icon:'🏁', color:'#c9d3e0',
+    model:'assets/models/f1.glb',
     tag:'世界上跑得最快的"地上的飞机"。',
     shape:'轮子露在车身外面，车身又窄又低，前后都有"翅膀"。',
     spots:['四个轮子不在车身里，全都露在外面','驾驶舱是敞开的，只有一个小洞','车尾的大尾翼能把它牢牢按在地上'],
@@ -456,7 +484,37 @@ const CARS = [
     ]
   },
   {
-    key:'offroad', name:'越野车', en:'Off-road 4x4', icon:'🚙', color:'#5b7f3f',
+    key:'ambulance', name:'救护车', en:'Ambulance', icon:'🚑', color:'#f0f1f2',
+    model:'assets/models/ambulance.glb',
+    tag:'白色的方盒子，身上画着红十字，跑得飞快去救病人。',
+    shape:'前面是小车头，后面是一个又高又方的大厢子，侧面贴着红十字。',
+    spots:['车厢又高又方，里面能躺下病人','车门上画着红色的十字','车尾两扇大门，担架可以直接推进去'],
+    real:'福特全顺救护车 · 奔驰Sprinter救护车 · 依维柯救护车',
+    W:2.12, H:2.12, axles:[1.70,-1.65], wheelR:0.36, wheelW:0.26, lightY:0.92,
+    points:[[2.55,0.55],[2.55,0.86],[2.50,1.72],[2.40,2.02],[-1.10,2.02],[-2.50,1.90],[-2.55,1.20],[-2.55,0.55]],
+    windows:[[[1.90,1.72],[1.86,1.90],[-0.60,1.90],[-0.66,1.72]]],
+    windshieldEdge:[5,6],
+    rearEdge:[2,3],
+    boxes:[]
+  },
+  {
+    key:'crane', name:'吊车', en:'Mobile Crane', icon:'🚚', color:'#e8a410',
+    model:'assets/models/crane.glb',
+    tag:'长着一根能伸很长的胳膊，把很重的东西吊到高高的地方。',
+    shape:'卡车底盘，后面是回转平台，上面架着一根长长的箱型吊臂。',
+    spots:['一根长长的吊臂，斜斜地伸向天上','四条支腿撑在地上，吊东西才不会翻倒','车尾压着很重的配重块，稳住车身'],
+    real:'徐工QY25K汽车吊 · 三一STC250汽车吊 · 中联重科汽车吊',
+    W:2.36, H:2.60, axles:[2.55,-2.45], wheelR:0.50, wheelW:0.34, lightY:1.06,
+    points:[[3.10,0.66],[3.06,1.10],[2.90,2.10],[2.50,2.30],[-1.70,2.30],[-3.20,2.20],[-3.30,1.20],[-3.30,0.66]],
+    windows:[[[-2.70,1.50],[-2.66,2.00],[-1.90,2.00],[-1.86,1.50]]],
+    windshieldEdge:[5,6],
+    rearEdge:null,
+    boxes:[],
+    boom:true
+  },
+  {
+    key:'offroad', name:'越野车', en:'Off-road 4x4', icon:'🚙', color:'#5b7f3f', voice:'offroad3d',
+    model:'assets/models/offroad.glb',
     tag:'方方正正、轮子很大，专门走没有路的野外。',
     shape:'像一块立起来的饼干，车顶平平的，轮子特别大。',
     spots:['车身方方的，几乎没有弧度','轮子很大、底盘很高，能跨过石头','车顶有行李架，车尾挂着一个备胎'],
@@ -474,24 +532,8 @@ const CARS = [
     ]
   },
   {
-    key:'wagon', name:'旅行车', en:'Wagon', icon:'🚗', color:'#3a5f8f',
-    tag:'轿车的身子，背着一条长长的车顶，能装又能跑。',
-    shape:'车顶一直平到尾巴，像一个长条形的盒子。',
-    spots:['车顶比轿车长，一直平到车尾','后面是一整扇大门，掀起来就能装东西','侧面看像一根长长的手指'],
-    real:'沃尔沃V60 · 奥迪A6 Avant · 斯巴鲁傲虎',
-    W:1.84, H:1.48, axles:[1.45,-1.50], wheelR:0.32, wheelW:0.23, lightY:0.78,
-    points:[[2.28,0.26],[2.32,0.58],[2.18,0.76],[1.40,0.84],[0.84,0.90],[-0.12,1.46],[-1.90,1.44],[-2.16,1.02],[-2.26,0.86],[-2.28,0.26]],
-    windows:[[[0.54,0.98],[-0.10,1.38],[-1.86,1.36],[-2.10,0.98]]],
-    windshieldEdge:[4,5],
-    rearEdge:[6,7],
-    pillar:[-0.50,1.00,1.38],
-    boxes:[
-      {s:[1.70,0.05,0.07],p:[-0.90,1.48,0.72],m:'dark'},
-      {s:[1.70,0.05,0.07],p:[-0.90,1.48,-0.72],m:'dark'}
-    ]
-  },
-  {
-    key:'van', name:'小货车', en:'Van', icon:'🚐', color:'#e9eef5',
+    key:'boxvan', name:'小货车', en:'Van', icon:'🚐', color:'#e9eef5',
+    model:'assets/models/boxvan.glb',
     tag:'前面坐人，后面整个是一个大货箱，送快递都靠它。',
     shape:'车头很短，后面是一个方方正正的大柜子。',
     spots:['车头小小一块，车厢占了大半','侧面有一扇能滑开的门','车尾两扇对开门，能整个打开装货'],
@@ -508,7 +550,7 @@ const CARS = [
     ]
   },
   {
-    key:'mixer', name:'搅拌车', en:'Cement Mixer', icon:'🚛', color:'#e8b93a',
+    key:'mixer', name:'搅拌车', en:'Cement Mixer', icon:'🚛', color:'#e8b93a', voice:'mixer3d',
     tag:'后面背着一个会转的大圆筒，专门运水泥。',
     shape:'底盘是卡车，背上扛着一个斜斜的大罐子。',
     spots:['大罐子一直在慢慢转，水泥才不会硬','罐子一头大一头小，是圆圆的','车尾有斜槽，水泥从那里流出来'],
@@ -544,6 +586,7 @@ const CARS = [
   },
   {
     key:'tram', name:'有轨电车', en:'Tram', icon:'🚊', color:'#c94b3f',
+    model:'assets/models/tram.glb',
     tag:'在两条铁轨上跑的电车，头上有一根杆子接着电。',
     shape:'又长又方的盒子，底下是小铁轮，跑在轨道上。',
     spots:['车顶有个小辫子，连着上面的电线','车窗又大又低，坐着能看清街道','只能顺着铁轨跑，不能随便拐弯'],
@@ -563,6 +606,7 @@ const CARS = [
   },
   {
     key:'classic', name:'老爷车', en:'Classic Car', icon:'🚗', color:'#6b3f2a',
+    model:'assets/models/classic.glb',
     tag:'爷爷奶奶小时候的车，圆圆的、亮亮的，跑不快但很好看。',
     shape:'车头长长的，轮子上有一圈弯弯的挡泥板。',
     spots:['轮子上面有半圆形的挡泥板','车灯是圆圆的，像两只眼睛','车门下面有一条能踩的踏板'],
@@ -748,6 +792,7 @@ function makeWheel(x, z, r, w){
 }
 
 let currentPaint = null;
+let glbPaintMats = [];   // GLB 模型里名为 paint 的车漆材质（换色时统一刷新）
 
 function buildCarModel(cfg, paintHex){
   const g = new THREE.Group();
@@ -939,11 +984,13 @@ function partDef(name){
   if (name === 'chute') return { kind:'rotate', axis:'z', open:0.62, group:'chute' };  // 卸料槽：放下来
   if (name === 'house') return { kind:'rotate', axis:'y', open:0.35, group:'swing' };  // 上车回转
   if (name === 'boom')  return { kind:'rotate', axis:'z', open:0.26, group:'dig' };    // 大臂
+  if (name === 'boom_pivot') return { kind:'rotate', axis:'y', open:0.42, group:'crane' }; // 汽车吊吊臂俯仰
   if (name === 'arm')   return { kind:'rotate', axis:'z', open:-0.42, group:'dig' };   // 小臂
   if (name === 'bucket')return { kind:'rotate', axis:'z', open:0.62, group:'dig' };    // 铲斗
   if (name === 'door_SL') return { axis:'z', open:0.331, yaw:-0.17, group:'door' }; // 跑车剪刀门（左）
   if (name === 'door_SR') return { axis:'z', open:0.331, yaw: 0.17, group:'door' }; // 跑车剪刀门（右）
   if (name === 'engine')  return { axis:'z', open:0.558, group:'trunk' };           // 跑车发动机盖（后掀）
+  if (name === 'tailgate_up') return { axis:'z', open:0.907, group:'gateup' };  // SUV 尾门整扇上掀
   if (name === 'tailgate') return { axis:'z', open:-1.466, group:'gate' };  // 皮卡尾门放平
   if (name === 'door_CL') return { axis:'y', open:-1.08, group:'door' };  // 敞篷车门（左）
   if (name === 'door_CR') return { axis:'y', open: 1.08, group:'door' };  // 敞篷车门（右）
@@ -966,9 +1013,11 @@ const GROUPS = {
   chute: { ico:'🛝', off:'放卸料槽', on:'收卸料槽' },
   swing: { ico:'🔄', off:'转上身',   on:'转回来'   },
   dig:   { ico:'⛏️', off:'挖一斗',   on:'放下来'   },
+  crane: { ico:'🏗️', off:'抬起吊臂', on:'放下吊臂' },
   gate:  { ico:'📦', off:'放平尾门', on:'关尾门'   },
+  gateup:{ ico:'🚪', off:'掀开尾门', on:'关尾门'   },
 };
-const GROUP_ORDER = ['door', 'hood', 'trunk', 'locker', 'ladder', 'drum', 'chute', 'swing', 'dig', 'gate'];
+const GROUP_ORDER = ['door', 'hood', 'trunk', 'locker', 'ladder', 'drum', 'chute', 'swing', 'dig', 'crane', 'gate', 'gateup'];
 let carParts = [];
 const partBar = document.getElementById('partBar');
 
@@ -1099,7 +1148,16 @@ let dragging = false;
 let lastX = 0, lastY = 0;
 let currentIndex = 0;
 let paintIndex = -1;
-const PAINTS = ['#2f6fd0','#e63946','#f4b400','#2ec4a6','#8e7bff','#f2f0ea','#1b1f27'];
+const PAINTS = [
+  { hex:'#2f6fd0', name:'海风蓝' },
+  { hex:'#e63946', name:'火焰红' },
+  { hex:'#f4b400', name:'油菜黄' },
+  { hex:'#2ec4a6', name:'薄荷绿' },
+  { hex:'#8e7bff', name:'葡萄紫' },
+  { hex:'#f2f0ea', name:'牛奶白' },
+  { hex:'#1b1f27', name:'夜行黑' },
+];
+let currentHex = '#2f6fd0';   // 车漆当前显示的颜色（含车型自带的颜色）
 
 function disposeGroup(obj){
   obj.traverse(o => {
@@ -1110,6 +1168,8 @@ function disposeGroup(obj){
 
 function clearCar(){
   carParts = [];
+  glbPaintMats = [];
+  currentPaint = null;
   partBar.classList.remove('on');
   if (carGroup){ scene.remove(carGroup); disposeGroup(carGroup); carGroup = null; }
   if (platform){ scene.remove(platform); disposeGroup(platform); platform = null; }
@@ -1145,7 +1205,9 @@ function selectCar(index){
   const cfg = CARS[index];
   clearCar();
 
-  const hex = paintIndex < 0 ? cfg.color : PAINTS[paintIndex];
+  const hex = paintIndex < 0 ? cfg.color : PAINTS[paintIndex].hex;
+  currentHex = hex;
+  syncColorDot();
   const token = ++loadToken;
   if (cfg.model){
     carGroup = new THREE.Group();
@@ -1153,6 +1215,7 @@ function selectCar(index){
     gltfLoader.load(cfg.model, (gltf) => {
       if (token !== loadToken){ return; }
       const inner = gltf.scene;
+      const liveHex = paintIndex < 0 ? cfg.color : PAINTS[paintIndex].hex;  // 载入期间点了换色也算数
       if (cfg.yaw) inner.rotation.y = cfg.yaw;   // 挖掘机建模朝 +X，转过来和其它车同向
       inner.rotation.y = Math.PI;                 // Blender 里车头朝 -x，转 180° 对齐展台
       inner.traverse((o) => {
@@ -1163,11 +1226,12 @@ function selectCar(index){
         mats.forEach((m) => {
           if (m && m.name === 'paint'){
             o.material = m.clone();
-            o.material.color.set(hex);
+            o.material.color.set(liveHex);
             o.material.metalness = 0.22;
             o.material.roughness = 0.34;
             o.material.envMapIntensity = 1.45;
             o.material.userData.shared = false;
+            if (!glbPaintMats.includes(o.material)) glbPaintMats.push(o.material);
           } else if (m){
             m.envMapIntensity = 1.1;
             if (m.name === 'chrome'){ m.roughness = 0.42; m.metalness = 0.85; m.envMapIntensity = 0.85; }
@@ -1323,11 +1387,60 @@ btnSpin.addEventListener('click', () => {
   btnSpin.classList.toggle('on', spin);
 });
 
+function applyPaint(hex){
+  currentHex = hex;
+  if (currentPaint) currentPaint.color.set(hex);
+  glbPaintMats.forEach((m) => m.color.set(hex));
+  syncColorDot();
+}
+
+/* 两个颜色看起来是否几乎一样（避免"点了没反应"） */
+function similarHex(a, b){
+  const rgb = (h) => {
+    const s = h.replace('#','');
+    return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
+  };
+  const [r1,g1,b1] = rgb(a), [r2,g2,b2] = rgb(b);
+  return Math.abs(r1-r2) + Math.abs(g1-g2) + Math.abs(b1-b2) < 60;
+}
+
+/* 从当前颜色往后找第一个明显不同的颜色 */
+function nextPaintIndex(){
+  let i = paintIndex;
+  for (let k = 0; k < PAINTS.length; k++){
+    i = (i + 1) % PAINTS.length;
+    if (!similarHex(PAINTS[i].hex, currentHex)) return i;
+  }
+  return i;
+}
+
+const colorDot = document.getElementById('colorDot');
+const paintToast = document.getElementById('paintToast');
+let toastTimer;
+
+function syncColorDot(){
+  if (colorDot) colorDot.style.background = currentHex;
+}
+
+function showPaintToast(name){
+  if (!paintToast) return;
+  paintToast.textContent = name;
+  paintToast.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => paintToast.classList.remove('on'), 1300);
+}
+
 const btnColor = document.getElementById('btnColor');
 btnColor.addEventListener('click', () => {
-  paintIndex = (paintIndex + 1) % PAINTS.length;
-  if (currentPaint) currentPaint.color.set(PAINTS[paintIndex]);
+  paintIndex = nextPaintIndex();
+  const p = PAINTS[paintIndex];
+  applyPaint(p.hex);
+  showPaintToast(p.name);
+  btnColor.classList.add('pop');
+  setTimeout(() => btnColor.classList.remove('pop'), 220);
+  // 模型还在下载时点也没关系：载入时会用 paintIndex 上色
 });
+syncColorDot();
 
 const btnSpeak = document.getElementById('btnSpeak');
 const btnTour = document.getElementById('btnTour');
@@ -1372,7 +1485,7 @@ function speak(cfg, gallery = false){
   const label = (gallery ? gdetSpeak : btnSpeak).querySelector('span');
   if (gallery) label.textContent = '🔊 再听一次';
   label.textContent = gallery ? '🔊 再听一次' : '读给我听';
-  narration.src = 'assets/audio/' + cfg.key + '.mp3';
+  narration.src = 'assets/audio/' + (cfg.voice || cfg.key) + '.mp3';
   narration.onended = () => {
     if (id !== playbackId || gallery || !narration.ended) return;
     if (touring) scheduleNext(700);

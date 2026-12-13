@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 消防车拆拆拼拼</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{ --red:#e84545; --red-dark:#a82222; --ink:#333; --bg:#fff6ec; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{
+    position:sticky; top:0; z-index:10; width:100%; background:#fff;
+    box-shadow:0 2px 10px rgba(0,0,0,.08); padding:14px 20px;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+  }
+  header h1{font-size:25px; font-weight:900; color:var(--red-dark);}
+  header p{font-size:14px; color:#777;}
+
+  .stage-wrap{width:100%; max-width:1000px; padding:16px 12px;}
+  #canvas-box{
+    width:100%; height:460px; border-radius:24px; overflow:hidden;
+    background:#e8f4ff; box-shadow:inset 0 0 0 3px #dbefff;
+  }
+  #canvas-box canvas{display:block;}
+  .hint{text-align:center; font-size:13px; color:#888; margin-top:8px;}
+
+  .bubble{
+    margin:6px auto 0; max-width:640px; text-align:center; background:#fff;
+    border:3px dashed var(--red); border-radius:20px; padding:12px 18px;
+    font-size:20px; font-weight:700; color:var(--red-dark); min-height:52px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .bubble span{white-space:nowrap;}
+
+  .tags{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; padding:12px 12px 6px;}
+  .tag{background:#fff; border:2px solid #eee; border-radius:14px; padding:8px 14px; font-size:15px; font-weight:700; color:#666;}
+  .tag.on{border-color:var(--red); color:var(--red-dark); background:#fff0f0;}
+
+  .controls{display:flex; gap:18px; justify-content:center; flex-wrap:wrap; padding:16px 12px 30px;}
+  .btn{
+    border:none; border-radius:26px; padding:18px 34px; font-size:22px; font-weight:900; color:#fff;
+    cursor:pointer; font-family:inherit; letter-spacing:1px;
+    box-shadow:0 6px 0 rgba(0,0,0,.18); transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.18);}
+  .btn.break{background:linear-gradient(180deg,#ff7a59,#e84545);}
+  .btn.build{background:linear-gradient(180deg,#5cc97a,#2f9e54);}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  @media (max-width:560px){
+    header h1{font-size:20px;}
+    .btn{font-size:18px; padding:15px 24px;}
+    .bubble{font-size:17px;}
+    #canvas-box{height:360px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚒 3D 消防车拆拆拼拼</h1>
+  <p>拖动画面可以旋转查看，点一点零件认一认，再拆开、装回去！</p>
+</header>
+
+<div class="stage-wrap">
+  <div id="canvas-box"></div>
+  <div class="hint">🖱️ 拖动旋转 · 滚轮缩放 · 点击零件选中</div>
+  <div class="bubble" id="bubble"><span>点一点消防车的零件，认识它们吧！</span></div>
+</div>
+
+<div class="tags" id="tags"></div>
+
+<div class="controls">
+  <button class="btn break" id="btnBreak">🔧 拆开消防车</button>
+  <button class="btn build" id="btnBuild">🧩 装回消防车</button>
+</div>
+
+<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+  if(typeof THREE === 'undefined'){
+    document.querySelector('#bubble span').textContent = '3D 引擎加载失败，请检查网络后刷新重试。';
+    return;
+  }
+
+  const wrap = document.getElementById('canvas-box');
+  const bubble = document.querySelector('#bubble span');
+  const tagsBox = document.getElementById('tags');
+  const btnBreak = document.getElementById('btnBreak');
+  const btnBuild = document.getElementById('btnBuild');
+
+  // ===== 场景基础 =====
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe8f4ff);
+
+  const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth/wrap.clientHeight, 0.1, 100);
+  camera.position.set(6.5, 4.2, 8.5);
+
+  let renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({antialias:true});
+  }catch(err){
+    bubble.textContent = '当前浏览器不支持 WebGL，无法显示 3D 画面，请换用最新版浏览器打开。';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 1.4, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.minDistance = 4;
+  controls.maxDistance = 16;
+  controls.maxPolarAngle = Math.PI/2 - 0.05;
+
+  // 灯光
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(6, 10, 6);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left = -8; sun.shadow.camera.right = 8;
+  sun.shadow.camera.top = 8; sun.shadow.camera.bottom = -8;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xfff2d9, 0.3);
+  fill.position.set(-6, 4, -6);
+  scene.add(fill);
+
+  // 地面
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(30, 48),
+    new THREE.MeshStandardMaterial({color:0xb7e4a8, roughness:1})
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // ===== 建模辅助 =====
+  function mat(color, opts){
+    return new THREE.MeshStandardMaterial(Object.assign({color:color, roughness:0.55, metalness:0.05}, opts||{}));
+  }
+  function box(w,h,d,color,opts){
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color,opts));
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+  function cyl(rt, rb, h, color, opts){
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,24), mat(color,opts));
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+
+  // ===== 零件定义 =====
+  // home 装配位；off 散开偏移；offRot 散开旋转
+  const PARTS = [
+    {
+      key:'chassis', name:'底盘', order:1,
+      home:{x:0,y:0.95,z:0}, off:{x:0,y:-0.5,z:0}, offRot:{x:0,y:0,z:0},
+      build(g){
+        const c = box(6.2,0.35,1.6,0xd93636);
+        g.add(c);
+      }
+    },
+    {
+      key:'body', name:'车厢', order:2,
+      home:{x:1.05,y:1.85,z:0}, off:{x:0.9,y:1.1,z:-0.7}, offRot:{x:0,y:0.1,z:0},
+      build(g){
+        g.add(box(3.3,1.5,1.5,0xe84545));
+        const stripe = box(3.34,0.25,1.52,0xffffff); stripe.position.y = -0.1; g.add(stripe);
+      }
+    },
+    {
+      key:'cab', name:'驾驶室', order:3,
+      home:{x:-2.05,y:1.7,z:0}, off:{x:-1.7,y:0.9,z:0.9}, offRot:{x:0,y:-0.25,z:0},
+      build(g){
+        g.add(box(1.9,1.3,1.5,0xe84545));
+        const fw = box(0.08,0.7,1.0,0xbfe6ff); fw.position.x = -0.96; g.add(fw);
+        const sw1 = box(0.8,0.7,0.08,0xbfe6ff); sw1.position.set(0.1,0.1,0.76); g.add(sw1);
+        const sw2 = box(0.8,0.7,0.08,0xbfe6ff); sw2.position.set(0.1,0.1,-0.76); g.add(sw2);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,16), mat(0xffe27a));
+        lamp.position.set(-0.98,-0.1,0.5); lamp.castShadow = true; g.add(lamp);
+      }
+    },
+    {
+      key:'wheelRear', name:'后轮', order:4,
+      home:{x:1.9,y:0.55,z:0}, off:{x:1.5,y:-0.4,z:-0.9}, offRot:{x:0,y:0,z:0.4},
+      build(g){ buildWheels(g); }
+    },
+    {
+      key:'wheelFront', name:'前轮', order:5,
+      home:{x:-2.05,y:0.55,z:0}, off:{x:-1.5,y:-0.4,z:0.9}, offRot:{x:0,y:0,z:-0.4},
+      build(g){ buildWheels(g); }
+    },
+    {
+      key:'hose', name:'水管卷盘', order:6,
+      home:{x:1.05,y:1.8,z:0.8}, off:{x:-0.3,y:0.2,z:1.5}, offRot:{x:0,y:0.3,z:0},
+      build(g){
+        const outer = cyl(0.45,0.45,0.14,0x5a2a2a); outer.rotation.x = Math.PI/2; g.add(outer);
+        const inner = cyl(0.3,0.3,0.16,0xe84545); inner.rotation.x = Math.PI/2; g.add(inner);
+        const hub = cyl(0.12,0.12,0.18,0x7a1b1b); hub.rotation.x = Math.PI/2; g.add(hub);
+      }
+    },
+    {
+      key:'siren', name:'警灯', order:7,
+      home:{x:-2.05,y:2.45,z:0}, off:{x:-0.6,y:1.5,z:0.6}, offRot:{x:0,y:0,z:0},
+      build(g){
+        g.add(box(0.5,0.1,0.3,0x7a1b1b));
+        const lamp = cyl(0.16,0.16,0.14,0xff5a5a); lamp.position.y = 0.12; g.add(lamp);
+      }
+    },
+    {
+      key:'ladder', name:'云梯', order:8,
+      home:{x:0.7,y:2.95,z:0}, off:{x:0,y:1.7,z:0}, offRot:{x:0,y:0.2,z:0},
+      build(g){
+        const r1 = box(2.6,0.08,0.08,0xc93030); r1.position.z = 0.28; g.add(r1);
+        const r2 = box(2.6,0.08,0.08,0xc93030); r2.position.z = -0.28; g.add(r2);
+        for(let i=0;i<5;i++){
+          const rung = box(0.08,0.08,0.56,0xc93030);
+          rung.position.x = -1.0 + i*0.5; g.add(rung);
+        }
+      }
+    }
+  ];
+
+  function buildWheels(g){
+    [-0.78, 0.78].forEach(z=>{
+      const tire = cyl(0.55,0.55,0.3,0x2b2b2b); tire.rotation.x = Math.PI/2; tire.position.z = z; g.add(tire);
+      const hub = cyl(0.28,0.28,0.32,0xcfcfcf); hub.rotation.x = Math.PI/2; hub.position.z = z; g.add(hub);
+      const cap = cyl(0.09,0.09,0.34,0x888888); cap.rotation.x = Math.PI/2; cap.position.z = z; g.add(cap);
+    });
+  }
+
+  // ===== 装配零件 =====
+  const parts = PARTS.map(p=>{
+    const g = new THREE.Group();
+    p.build(g);
+    g.position.set(p.home.x, p.home.y, p.home.z);
+    scene.add(g);
+    const part = Object.assign({group:g, meshes:[]}, p);
+    g.traverse(o=>{ if(o.isMesh) part.meshes.push(o); });
+    return part;
+  });
+  const ordered = parts.slice().sort((a,b)=> a.order - b.order);
+
+  // 标签条
+  ordered.forEach(p=>{
+    const t = document.createElement('div');
+    t.className = 'tag'; t.textContent = p.name; t.dataset.key = p.key;
+    tagsBox.appendChild(t);
+  });
+
+  // ===== 动画状态 =====
+  let state = 'assembled';
+  let selected = null;
+
+  function targetPos(p){
+    const o = state === 'assembled' ? {x:0,y:0,z:0} : p.off;
+    return new THREE.Vector3(p.home.x+o.x, p.home.y+o.y, p.home.z+o.z);
+  }
+  function targetRot(p){
+    const o = state === 'assembled' ? {x:0,y:0,z:0} : p.offRot;
+    return {x:o.x, y:o.y, z:o.z};
+  }
+
+  function setHighlight(part, on){
+    part.meshes.forEach(m=>{
+      if(on){ m.material.emissive = new THREE.Color(0xffd24d); m.material.emissiveIntensity = 0.35; }
+      else { m.material.emissive = new THREE.Color(0x000000); m.material.emissiveIntensity = 0; }
+    });
+  }
+
+  function selectPart(part){
+    if(selected) setHighlight(selected, false);
+    selected = part;
+    setHighlight(part, true);
+    bubble.textContent = '这是：' + part.name + ' 🚒';
+    document.querySelectorAll('.tag').forEach(t=> t.classList.toggle('on', t.dataset.key === part.key));
+  }
+
+  // 点击拾取
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e=>{
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX-rect.left)/rect.width)*2 - 1;
+    pointer.y = -((e.clientY-rect.top)/rect.height)*2 + 1;
+    ray.setFromCamera(pointer, camera);
+    const hits = ray.intersectObjects(parts.map(p=>p.group), true);
+    if(hits.length){
+      let obj = hits[0].object;
+      while(obj && !parts.find(p=>p.group===obj)) obj = obj.parent;
+      const part = parts.find(p=>p.group===obj);
+      if(part) selectPart(part);
+    }
+  });
+
+  // 按钮
+  btnBreak.addEventListener('click', ()=>{
+    if(state !== 'assembled') return;
+    state = 'exploded';
+    btnBreak.disabled = true;
+    bubble.textContent = '看！消防车被拆成零件啦 🔍';
+    btnBuild.disabled = false;
+  });
+  btnBuild.addEventListener('click', ()=>{
+    if(state !== 'exploded') return;
+    state = 'assembled';
+    btnBuild.disabled = true;
+    bubble.textContent = '消防车组装好啦！🎉 真棒！';
+    btnBreak.disabled = false;
+  });
+
+  // ===== 渲染循环 =====
+  function animate(){
+    requestAnimationFrame(animate);
+    parts.forEach(p=>{
+      const tp = targetPos(p), tr = targetRot(p);
+      p.group.position.lerp(tp, 0.08);
+      p.group.rotation.x += (tr.x - p.group.rotation.x)*0.08;
+      p.group.rotation.y += (tr.y - p.group.rotation.y)*0.08;
+      p.group.rotation.z += (tr.z - p.group.rotation.z)*0.08;
+    });
+    controls.update();
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = wrap.clientWidth/wrap.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  });
+})();
+</script>
+</body>
+</html>

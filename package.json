@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "福宝车展：40 种车真实图鉴 + three.js 3D 展台（单文件静态站）",
+  "description": "福宝车展：40 种车真实图鉴 + three.js 3D 展台 + 福宝杯卡丁车赛（单文件静态站）",
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 车模拆拆拼拼</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{ --red:#e84545; --red-dark:#a82222; --ink:#333; --bg:#fff6ec; }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{
+    position:sticky; top:0; z-index:10; width:100%; background:#fff;
+    box-shadow:0 2px 10px rgba(0,0,0,.08);
+    padding:14px 20px; display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  header h1{font-size:25px; font-weight:900; color:var(--red-dark);}
+  header p{font-size:14px; color:#777;}
+
+  .tabs{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:900px;}
+  .tab{
+    border:2px solid #eee; background:#fff; border-radius:18px; padding:8px 14px;
+    font-size:15px; font-weight:700; color:#555; cursor:pointer; font-family:inherit;
+    transition:all .15s ease;
+  }
+  .tab.on{border-color:var(--red); color:#fff; background:var(--red);}
+
+  .stage-wrap{width:100%; max-width:1000px; padding:16px 12px;}
+  #canvas-box{
+    width:100%; height:460px; border-radius:24px; overflow:hidden;
+    background:#e8f4ff; box-shadow:inset 0 0 0 3px #dbefff;
+  }
+  #canvas-box canvas{display:block;}
+  .hint{text-align:center; font-size:13px; color:#888; margin-top:8px;}
+
+  .bubble{
+    margin:6px auto 0; max-width:640px; text-align:center; background:#fff;
+    border:3px dashed var(--red); border-radius:20px; padding:12px 18px;
+    font-size:20px; font-weight:700; color:var(--red-dark); min-height:52px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .bubble span{white-space:nowrap;}
+  .meta{text-align:center; font-size:13px; color:#999; padding-top:6px;}
+
+  .controls{display:flex; gap:18px; justify-content:center; flex-wrap:wrap; padding:16px 12px 30px;}
+  .btn{
+    border:none; border-radius:26px; padding:18px 34px; font-size:22px; font-weight:900; color:#fff;
+    cursor:pointer; font-family:inherit; letter-spacing:1px;
+    box-shadow:0 6px 0 rgba(0,0,0,.18); transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.18);}
+  .btn.break{background:linear-gradient(180deg,#ff7a59,#e84545);}
+  .btn.build{background:linear-gradient(180deg,#5cc97a,#2f9e54);}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+
+  @media (max-width:560px){
+    header h1{font-size:20px;}
+    .btn{font-size:18px; padding:15px 24px;}
+    .bubble{font-size:17px;}
+    .tab{font-size:13px; padding:7px 10px;}
+    #canvas-box{height:360px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🚗 3D 车模拆拆拼拼</h1>
+  <p>选一辆真实 3D 车模，拖动旋转查看，拆开零件再装回去！</p>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+
+<div class="stage-wrap">
+  <div id="canvas-box"></div>
+  <div class="hint">🖱️ 拖动旋转 · 滚轮缩放 · 点击零件选中</div>
+  <div class="bubble" id="bubble"><span>正在加载车模…</span></div>
+  <div class="meta" id="meta"></div>
+</div>
+
+<div class="controls">
+  <button class="btn break" id="btnBreak">🔧 拆开</button>
+  <button class="btn build" id="btnBuild">🧩 装回</button>
+</div>
+
+<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://fastly.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script>
+(function(){
+  if(typeof THREE === 'undefined'){
+    document.querySelector('#bubble span').textContent = '3D 引擎加载失败，请检查网络后刷新。';
+    return;
+  }
+
+  const wrap = document.getElementById('canvas-box');
+  const bubble = document.querySelector('#bubble span');
+  const meta = document.getElementById('meta');
+  const btnBreak = document.getElementById('btnBreak');
+  const btnBuild = document.getElementById('btnBuild');
+  const tabsBox = document.getElementById('tabs');
+
+  // 车模已上传平台托管（发布包不打包运行时 fetch 的 glb，故用内部托管绝对地址）
+  const MODEL_URLS = {
+    fire_truck:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GZt7bEIBJoy1NKxQPj4cqu06n0e",
+    ambulance:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GvNUbcauaotoaixNI0AcNy3FnEg",
+    boxvan:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WJMwb089joqhMpxpBI4cSYNcn1d",
+    bus:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KTsfbjqVzouAE8xt0TRcYPOKneg",
+    classic:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Qp4pbpKDtoUjSvxLBvMcV1wsnOT",
+    convertible:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/WlJobbQYdoevrqxfXPxc2OTmngd",
+    crane:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AmEtbEVUPotS08x6vQCcmJR2njb",
+    excavator:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QVm2b41nno7Ieqx5jeycw4SRnje",
+    f1:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BfCpb1ZCFoMUOKxHPngcNM2TnIc",
+    mixer_truck:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/LP8kbJ6dQoJ9C8xExdzcHgThned",
+    mpv:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GcF8bK1H8olcZ8xJ081cPq9enSe",
+    offroad:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QdmjbJC0Co3pM5xvasgcNHXGnY3",
+    pickup:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZFl3b5pzroA2D1xAPkwcPyzHnif",
+    police:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HhpabUbSTopNt5xWyhKcTwDxnTg",
+    sedan_open:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MuwWbPahJoFfPAxHOcbchN4ZnQd",
+    sports:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OUuKbgiCQoF0yuxp7gqcuUhTnTb",
+    suv:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QMtYb8h41oAksCxZJhUcNfynnsh",
+    tram:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SsllbgPLmoYftcxtbrWcTabUnKc"
+  };
+
+  // ===== 车型表 =====
+  const CARS = [
+    {id:'fire_truck',  file:'fire_truck.glb',  name:'消防车',   emoji:'🚒'},
+    {id:'police',      file:'police.glb',      name:'警车',     emoji:'🚓'},
+    {id:'ambulance',   file:'ambulance.glb',   name:'救护车',   emoji:'🚑'},
+    {id:'bus',         file:'bus.glb',         name:'公交车',   emoji:'🚌'},
+    {id:'tram',        file:'tram.glb',        name:'有轨电车', emoji:'🚋'},
+    {id:'excavator',   file:'excavator.glb',   name:'挖掘机',   emoji:'⛏️'},
+    {id:'mixer_truck', file:'mixer_truck.glb', name:'搅拌车',   emoji:'🚚'},
+    {id:'crane',       file:'crane.glb',       name:'吊车',     emoji:'🏗️'},
+    {id:'offroad',     file:'offroad.glb',     name:'越野车',   emoji:'🚙'},
+    {id:'pickup',     file:'pickup.glb',      name:'皮卡',     emoji:'🛻'},
+    {id:'suv',         file:'suv.glb',         name:'SUV',      emoji:'🚙'},
+    {id:'mpv',         file:'mpv.glb',         name:'商务车',   emoji:'🚐'},
+    {id:'boxvan',      file:'boxvan.glb',      name:'厢式货车', emoji:'📦'},
+    {id:'sports',      file:'sports.glb',      name:'跑车',     emoji:'🏎️'},
+    {id:'f1',          file:'f1.glb',          name:'赛车',     emoji:'🏎️'},
+    {id:'convertible', file:'convertible.glb',  name:'敞篷车',   emoji:'🚗'},
+    {id:'classic',     file:'classic.glb',     name:'老爷车',   emoji:'🚕'},
+    {id:'sedan_open',  file:'sedan_open.glb',  name:'轿车',     emoji:'🚘'}
+  ];
+
+  // 零件名 -> 中文（未命中用原名，默认几何体名归为“零件”）
+  const PART_CN = {
+    body:'车身', cab:'驾驶室', cabin:'驾驶室', chassis:'底盘', bumper:'保险杠', hood:'引擎盖',
+    house:'驾驶室', deck:'车身台', track:'履带', track_lug:'履带板', boom_pivot:'吊臂',
+    counterweight:'配重块', outrigger_beam:'支腿梁', outrigger_leg:'支腿腿', outrigger_pad:'支腿垫',
+    turntable_base:'转台底座', turntable_ring:'转台环', drum:'搅拌罐', drum_leg:'罐支腿', drum_saddle:'罐鞍座',
+    hopper:'进料斗', hopper_mouth:'料斗口', hopper_post:'料斗立柱', chute:'溜槽', cab_roof:'车顶',
+    grille_bar:'格栅条', hood_badge:'车标', stripe_base:'拉花底', stripe_cell:'拉花块',
+    mirror_arm:'后视镜支架', steering_col:'转向柱', seat_back_f:'前座椅靠背', seat_base_f:'前座椅坐垫',
+    seat_back_r:'后座椅靠背', seat_base_r:'后座椅坐垫', tail_badge:'尾标', lock_L1:'左锁扣', lock_R1:'右锁扣',
+    toolbox:'工具箱', rear_guard:'后防护',
+    door_FL:'前门(左)', door_FR:'前门(右)', door_RL:'后门(左)', door_RR:'后门(右)', door:'车门',
+    cabwin:'车窗', sideglass:'侧窗', windshield:'前挡风', rearglass:'后窗', glass:'车窗',
+    head:'前大灯', taillight:'尾灯', tail:'尾灯', beacon_r:'警灯(红)', beacon_b:'警灯(蓝)', beacon_base:'警灯座',
+    seat_back:'座椅靠背', seat_base:'座椅坐垫', steering:'方向盘', dash:'仪表台', floor:'地板',
+    mirror:'后视镜', grille:'进气格栅', stripe:'拉花', beltline:'腰线', roof_ac:'车顶空调',
+    ladder:'云梯', cannon:'水炮', arm:'机械臂', busdoor:'车门', hose:'水管', bed:'车斗',
+    trunk:'后备箱', console:'中控台', skirt:'侧裙', fender:'轮眉', wing:'尾翼', headlight:'大灯',
+    tail_seam:'尾缝', tray:'料斗', pump:'水泵'
+  };
+  const GENERIC = ['Cube','Cylinder','Sphere','Torus','ZSphere','PM3D_ZSphere_2.001','棱角球','Cone'];
+  function label(raw){
+    if(!raw) return '零件';
+    const base = raw.replace(/\.\d+$/,'');
+    if(PART_CN[base]) return PART_CN[base];
+    if(GENERIC.some(g=>raw===g || base===g)) return '零件';
+    return raw;
+  }
+
+  // ===== 场景 =====
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe8f4ff);
+  const camera = new THREE.PerspectiveCamera(45, wrap.clientWidth/wrap.clientHeight, 0.1, 200);
+  camera.position.set(7, 4.5, 9);
+
+  let renderer;
+  try{
+    renderer = new THREE.WebGLRenderer({antialias:true});
+  }catch(err){
+    bubble.textContent = '当前浏览器不支持 WebGL，无法显示 3D 画面。'; return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0,1.3,0);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.minDistance = 4; controls.maxDistance = 20;
+  controls.maxPolarAngle = Math.PI/2 - 0.05;
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.6));
+  const sun = new THREE.DirectionalLight(0xffffff,0.9);
+  sun.position.set(6,10,6); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-10; sun.shadow.camera.right=10;
+  sun.shadow.camera.top=10; sun.shadow.camera.bottom=-10;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xfff2d9,0.3); fill.position.set(-6,4,-6); scene.add(fill);
+
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(40,48),
+    new THREE.MeshStandardMaterial({color:0xb7e4a8, roughness:1})
+  );
+  ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+
+  const loader = new THREE.GLTFLoader();
+  const modelRoot = new THREE.Group(); scene.add(modelRoot);
+
+  let parts = [];
+  let state = 'assembled';
+  let selected = null;
+  let currentCar = null;
+  let modelCenter = new THREE.Vector3();
+  let modelSize = new THREE.Vector3(6,2,2);
+
+  function hasMesh(o){
+    let ok=false; o.traverse(c=>{ if(c.isMesh) ok=true; }); return ok;
+  }
+  function worldCenter(o){ return new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); }
+
+  function clearModel(){
+    while(modelRoot.children.length){
+      const c = modelRoot.children[0];
+      modelRoot.remove(c);
+    }
+    parts = []; selected = null;
+  }
+
+  function buildModel(gltf){
+    clearModel();
+    const obj = gltf.scene;
+    modelRoot.add(obj);
+
+    // 归一化缩放：车长统一到约 6.2
+    let box = new THREE.Box3().setFromObject(obj);
+    let size = box.getSize(new THREE.Vector3());
+    const S = 6.2 / (size.x || 1);
+    obj.scale.setScalar(S);
+
+    // 居中、接地
+    obj.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(obj);
+    const c = box.getCenter(new THREE.Vector3());
+    obj.position.x -= c.x; obj.position.z -= c.z; obj.position.y -= box.min.y;
+    obj.updateMatrixWorld(true);
+
+    box = new THREE.Box3().setFromObject(obj);
+    modelCenter = box.getCenter(new THREE.Vector3());
+    modelSize = box.getSize(new THREE.Vector3());
+
+    // 收集零件（顶层含网格的节点）
+    obj.children.forEach(child=>{
+      if(!hasMesh(child)) return;
+      parts.push({
+        obj:child,
+        name:label(child.name),
+        homePos:child.position.clone(),
+        homeRot:child.rotation.clone(),
+        center:worldCenter(child)
+      });
+    });
+
+    // 计算拆解偏移
+    const push = modelSize.x * 0.32;
+    parts.forEach(p=>{
+      let dir = p.center.clone().sub(modelCenter);
+      if(dir.lengthSq() < 1e-6) dir.set(p.homePos.x>=0?1:-1, 0.3, 0);
+      dir.normalize();
+      p.off = dir.clone().multiplyScalar(push);
+      p.off.y += push*0.15;
+      p.offRot = {x:dir.z*0.2, y:dir.x*0.25, z:-dir.x*0.2};
+    });
+
+    meta.textContent = '共 ' + parts.length + ' 个零件';
+    bubble.textContent = '点一点' + currentCar.name + '的零件，认识它们吧！';
+    btnBreak.disabled = false; btnBuild.disabled = true;
+  }
+
+  function loadCar(car){
+    currentCar = car;
+    state = 'assembled';
+    btnBreak.disabled = true; btnBuild.disabled = true;
+    bubble.textContent = '正在加载' + car.name + '…';
+    meta.textContent = '';
+    loader.load(
+      MODEL_URLS[car.id],
+      buildModel,
+      undefined,
+      err=>{ console.error(err); bubble.textContent = car.name + ' 加载失败，请稍后重试。'; }
+    );
+    document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('on', t.dataset.id===car.id));
+  }
+
+  function setHighlight(part, on){
+    part.obj.traverse(m=>{
+      if(!m.isMesh) return;
+      if(on){ m.material.emissive = new THREE.Color(0xffd24d); m.material.emissiveIntensity = 0.35; }
+      else { m.material.emissive = new THREE.Color(0x000000); m.material.emissiveIntensity = 0; }
+    });
+  }
+
+  function selectPart(part){
+    if(selected) setHighlight(selected,false);
+    selected = part; setHighlight(part,true);
+    bubble.textContent = '这是：' + part.name + ' ' + currentCar.emoji;
+  }
+
+  const ray = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', e=>{
+    if(!parts.length) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX-rect.left)/rect.width)*2 - 1;
+    pointer.y = -((e.clientY-rect.top)/rect.height)*2 + 1;
+    ray.setFromCamera(pointer, camera);
+    const hits = ray.intersectObjects(parts.map(p=>p.obj), true);
+    if(hits.length){
+      let o = hits[0].object;
+      while(o && !parts.find(p=>p.obj===o)) o = o.parent;
+      const part = parts.find(p=>p.obj===o);
+      if(part) selectPart(part);
+    }
+  });
+
+  btnBreak.addEventListener('click', ()=>{
+    if(state!=='assembled' || !parts.length) return;
+    state='exploded'; btnBreak.disabled=true;
+    bubble.textContent = '看！' + currentCar.name + '被拆成零件啦 🔍';
+    btnBuild.disabled=false;
+  });
+  btnBuild.addEventListener('click', ()=>{
+    if(state!=='exploded' || !parts.length) return;
+    state='assembled'; btnBuild.disabled=true;
+    bubble.textContent = currentCar.name + '组装好啦！🎉 真棒！';
+    btnBreak.disabled=false;
+  });
+
+  CARS.forEach(car=>{
+    const t=document.createElement('button');
+    t.className='tab'; t.dataset.id=car.id;
+    t.textContent = car.emoji+' '+car.name;
+    t.addEventListener('click', ()=>{ if(currentCar!==car) loadCar(car); });
+    tabsBox.appendChild(t);
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    parts.forEach(p=>{
+      const tp = state==='assembled' ? p.homePos : p.homePos.clone().add(p.off);
+      p.obj.position.lerp(tp,0.08);
+      const tr = state==='assembled' ? {x:0,y:0,z:0} : p.offRot;
+      p.obj.rotation.x += (p.homeRot.x+tr.x - p.obj.rotation.x)*0.08;
+      p.obj.rotation.y += (p.homeRot.y+tr.y - p.obj.rotation.y)*0.08;
+      p.obj.rotation.z += (p.homeRot.z+tr.z - p.obj.rotation.z)*0.08;
+    });
+    controls.update();
+    renderer.render(scene,camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = wrap.clientWidth/wrap.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+  });
+
+  loadCar(CARS[0]);
+})();
+</script>
+</body>
+</html>
