@@ -311,7 +311,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
    ========================================================= */
 const CARS = [
   {
-    key:'sedan', name:'轿车', en:'Sedan', icon:'🚗', color:'#2f6fd0',
+    key:'sedan', name:'轿车', en:'Sedan', icon:'🚗', color:'#e9edf3',
     model:'assets/models/sedan_open.glb',
     tag:'马路上最常见的小汽车，爸爸妈妈上班、买菜都开它。',
     shape:'车头、坐人的车厢、车尾，分得清清楚楚，像三块积木接在一起。',
@@ -326,7 +326,7 @@ const CARS = [
     boxes:[]
   },
   {
-    key:'suv', name:'SUV', en:'SUV', icon:'🚐', color:'#3d8f4e',
+    key:'suv', name:'SUV', en:'SUV', icon:'🚐', color:'#2b3038',
     tag:'又高又大，能装人、能装行李，还能走烂路。',
     shape:'车顶高、底盘高，四个轮子也大，看起来很壮。',
     spots:['坐进去像坐小凳子，看得远','后备箱特别大，能塞下自行车','车顶还有两根行李架'],
@@ -344,7 +344,7 @@ const CARS = [
     ]
   },
   {
-    key:'van', name:'MPV', en:'MPV / Van', icon:'🚌', color:'#e8ecf2',
+    key:'van', name:'MPV', en:'MPV / Van', icon:'🚌', color:'#c9cfd8',
     model:'assets/models/mpv.glb',
     tag:'一家老小出门的"移动客厅"，能坐七个人。',
     shape:'像一块面包，车头很短，车厢一直方到尾巴。',
@@ -358,7 +358,7 @@ const CARS = [
     boxes:[]
   },
   {
-    key:'sports', name:'跑车', en:'Sports Car', icon:'🏎️', color:'#e63946',
+    key:'sports', name:'跑车', en:'Sports Car', icon:'🏎️', color:'#d61f2a',
     tag:'又低又扁，天生就是为了"快"。',
     shape:'车身几乎贴着地面，车顶只到大人腰那么高。',
     spots:['只有两个门，只能坐两个人','轮子又宽又大，抓地更牢','车尾常常有个"小翅膀"叫尾翼'],
@@ -394,7 +394,7 @@ const CARS = [
     ]
   },
   {
-    key:'pickup', name:'皮卡', en:'Pickup', icon:'🛻', color:'#f4a300',
+    key:'pickup', name:'皮卡', en:'Pickup', icon:'🛻', color:'#2e5c9a',
     tag:'前面坐人，后面拉货，农场和工地的好帮手。',
     shape:'车头是驾驶室，车尾是一个没有盖子的大斗。',
     spots:['后面的大斗能装冰箱、木头和自行车','底盘很高，轮子特别大','车身很长，比一般轿车长一截'],
@@ -550,7 +550,7 @@ const CARS = [
     ]
   },
   {
-    key:'mixer', name:'搅拌车', en:'Cement Mixer', icon:'🚛', color:'#e8b93a', voice:'mixer3d',
+    key:'mixer', name:'搅拌车', en:'Cement Mixer', icon:'🚛', color:'#e9edf2', voice:'mixer3d',
     tag:'后面背着一个会转的大圆筒，专门运水泥。',
     shape:'底盘是卡车，背上扛着一个斜斜的大罐子。',
     spots:['大罐子一直在慢慢转，水泥才不会硬','罐子一头大一头小，是圆圆的','车尾有斜槽，水泥从那里流出来'],
@@ -585,7 +585,7 @@ const CARS = [
     boxes:[]
   },
   {
-    key:'tram', name:'有轨电车', en:'Tram', icon:'🚊', color:'#c94b3f',
+    key:'tram', name:'有轨电车', en:'Tram', icon:'🚊', color:'#2f7a4f',
     model:'assets/models/tram.glb',
     tag:'在两条铁轨上跑的电车，头上有一根杆子接着电。',
     shape:'又长又方的盒子，底下是小铁轮，跑在轨道上。',
@@ -735,6 +735,44 @@ glow.rotation.x = -Math.PI/2;
 glow.position.y = -0.16;
 scene.add(glow);
 
+/* --- 道路引导线：随车轮转速向后退，营造行驶速度感 --- */
+const roadGroup = new THREE.Group();
+roadGroup.visible = false;
+scene.add(roadGroup);
+const roadDashes = [];
+const ROAD_HALF = 7;            /* 车道前后延伸半长 */
+const ROAD_WIDTH = 2.3;         /* 车道宽 */
+(function buildRoad(){
+  const edgeMat = new THREE.MeshBasicMaterial({ color:0x6fa8ff, transparent:true, opacity:0.32, side:THREE.DoubleSide });
+  [-ROAD_WIDTH/2, ROAD_WIDTH/2].forEach(z=>{
+    const e = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF*2, 0.07), edgeMat);
+    e.rotation.x = -Math.PI/2; e.position.set(0, 0.004, z);
+    roadGroup.add(e);
+  });
+  const dashMat = new THREE.MeshBasicMaterial({ color:0xdfeaff, transparent:true, opacity:0.55, side:THREE.DoubleSide });
+  const N = 10, span = ROAD_HALF*2, dashLen = 0.7;
+  for (let i=0;i<N;i++){
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(dashLen, 0.09), dashMat);
+    d.rotation.x = -Math.PI/2;
+    d.position.set(-ROAD_HALF + (span/N)*i + dashLen/2, 0.004, 0);
+    roadGroup.add(d); roadDashes.push(d);
+  }
+})();
+
+function updateRoad(dt){
+  if (!carGroup) return;
+  roadGroup.rotation.y = carGroup.rotation.y;
+  const sp = Math.min(1, Math.abs(carWheels.speed) / carWheels.max);
+  if (sp <= 0.01){ roadGroup.visible = false; return; }
+  roadGroup.visible = true;
+  const v = sp * 5.5;                       /* 标线后退速度 */
+  const span = ROAD_HALF*2;
+  roadDashes.forEach(d=>{
+    d.position.x -= v*dt;
+    if (d.position.x < -ROAD_HALF) d.position.x += span;
+  });
+}
+
 /* =========================================================
    4. 材质（共用）
    ========================================================= */
@@ -745,8 +783,10 @@ const glassMat = new THREE.MeshStandardMaterial({
 const tireMat  = new THREE.MeshStandardMaterial({ color:0x111316, roughness:0.88, metalness:0.04 });
 const rimMat   = new THREE.MeshStandardMaterial({ color:0xd3dbe6, roughness:0.26, metalness:0.95 });
 const darkMat  = new THREE.MeshStandardMaterial({ color:0x191d25, roughness:0.62, metalness:0.35 });
-const headMat  = new THREE.MeshStandardMaterial({ color:0xffffff, emissive:0xfff2cc, emissiveIntensity:1.2, roughness:0.2, metalness:0.1 });
-const tailMat  = new THREE.MeshStandardMaterial({ color:0xff2d2d, emissive:0xff1414, emissiveIntensity:1.3, roughness:0.3, metalness:0.1 });
+const headMat  = new THREE.MeshStandardMaterial({ color:0xf4f6f8, emissive:0xfff2cc, emissiveIntensity:0.18, roughness:0.2, metalness:0.1 });
+const tailMat  = new THREE.MeshStandardMaterial({ color:0x5a1414, emissive:0xff1414, emissiveIntensity:0.22, roughness:0.3, metalness:0.1 });
+headMat.userData.on  = 1.70; headMat.userData.off = 0.18;
+tailMat.userData.on  = 1.35; tailMat.userData.off = 0.22;
 [glassMat, tireMat, rimMat, darkMat, headMat, tailMat].forEach(m => m.userData.shared = true);
 
 /* =========================================================
@@ -793,6 +833,263 @@ function makeWheel(x, z, r, w){
 
 let currentPaint = null;
 let glbPaintMats = [];   // GLB 模型里名为 paint 的车漆材质（换色时统一刷新）
+
+/* ---- 车灯：点亮 / 熄灭（材质明暗 + 光晕 + 前照光束） ---- */
+let lightsOn = false;
+let carLights = { head: [], tail: [], spots: [], glows: [], mats: new Set() };
+
+const glowTexHead = radialTexture('rgba(255,244,214,0.95)', 'rgba(255,244,214,0)');
+const glowTexTail = radialTexture('rgba(255,72,72,0.90)',  'rgba(255,72,72,0)');
+
+function registerLightMesh(mesh, kind){
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  mats.forEach(m => { if (m) carLights.mats.add(m); });
+  carLights[kind].push(mesh);
+}
+
+function makeGlow(tex, scale, opacity){
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  sp.scale.setScalar(scale);
+  sp.visible = false;
+  return sp;
+}
+
+/* 给收集到的前灯 / 尾灯挂光晕与光束；isGlb 为 true 时车头在局部 -x */
+function attachLightFx(root, isGlb){
+  const dirHead = new THREE.Vector3(isGlb ? -1 : 1, -0.07, 0);
+  carLights.head.forEach(mesh => {
+    const pos = mesh.position.clone();
+    const glow = makeGlow(glowTexHead, 0.55, 0.75);
+    glow.position.copy(pos);
+    mesh.parent.add(glow);
+    carLights.glows.push(glow);
+
+    const spot = new THREE.SpotLight(0xfff3d6, 0, 14, 0.45, 0.60, 1.4);
+    spot.position.copy(pos);
+    spot.target.position.copy(pos).addScaledVector(dirHead, 4);
+    spot.castShadow = false;
+    mesh.parent.add(spot);
+    mesh.parent.add(spot.target);
+    spot.userData.onIntensity = 3.2;
+    carLights.spots.push(spot);
+  });
+  carLights.tail.forEach(mesh => {
+    const glow = makeGlow(glowTexTail, 0.40, 0.65);
+    glow.position.copy(mesh.position);
+    mesh.parent.add(glow);
+    carLights.glows.push(glow);
+  });
+}
+
+function setLights(on){
+  lightsOn = on;
+  carLights.mats.forEach(m => {
+    m.emissiveIntensity = on ? (m.userData.on ?? 1.5) : (m.userData.off ?? 0.2);
+  });
+  carLights.spots.forEach(s => {
+    s.visible = on;
+    s.intensity = on ? s.userData.onIntensity : 0;
+  });
+  carLights.glows.forEach(g => { g.visible = on; });
+  syncPartBtn();
+}
+
+/* ---- 车轮：滚动 / 停止（可转轮组 + 按车型细分的引擎与滚动音效） ---- */
+let wheelsOn = false;
+let carWheels = { groups: [], speed: 0, target: 0, max: 6.4, phase: 0 };
+let wheelAudio = null;
+
+/* 各车型引擎画像：转速上限 / 起步频率 / 频率爬升范围 / 波形 / 音量 / 噪声 / 低通 / 低频分量 */
+const ENGINE_PROFILES = {
+  f1:          { max: 9.0, base: 150, range: 380, wave:'square',    vol: 0.11, noise: 0.05, lp: 3600, sub: 0.4 },
+  sports:      { max: 7.6, base: 115, range: 300, wave:'sawtooth', vol: 0.13, noise: 0.05, lp: 2800, sub: 0.7 },
+  convertible: { max: 6.8, base: 105, range: 260, wave:'sawtooth', vol: 0.12, noise: 0.05, lp: 2500, sub: 0.7 },
+  sedan:       { max: 6.4, base: 85,  range: 190, wave:'sawtooth', vol: 0.14, noise: 0.05, lp: 1900, sub: 0.9 },
+  suv:         { max: 6.0, base: 80,  range: 170, wave:'sawtooth', vol: 0.14, noise: 0.05, lp: 1700, sub: 0.9 },
+  van:         { max: 5.6, base: 76,  range: 160, wave:'sawtooth', vol: 0.14, noise: 0.05, lp: 1600, sub: 0.9 },
+  police:      { max: 6.4, base: 88,  range: 190, wave:'sawtooth', vol: 0.12, noise: 0.05, lp: 1900, sub: 0.8 },
+  ambulance:   { max: 6.0, base: 82,  range: 180, wave:'sawtooth', vol: 0.12, noise: 0.05, lp: 1800, sub: 0.9 },
+  offroad:     { max: 5.8, base: 74,  range: 160, wave:'square',   vol: 0.14, noise: 0.06, lp: 1600, sub: 1.0 },
+  boxvan:      { max: 5.2, base: 68,  range: 140, wave:'square',   vol: 0.15, noise: 0.06, lp: 1400, sub: 1.0 },
+  classic:     { max: 5.4, base: 74,  range: 160, wave:'sawtooth', vol: 0.13, noise: 0.05, lp: 1500, sub: 0.9 },
+  pickup:      { max: 5.4, base: 66,  range: 140, wave:'square',   vol: 0.15, noise: 0.06, lp: 1400, sub: 1.0 },
+  bus:         { max: 4.6, base: 58,  range: 120, wave:'square',   vol: 0.16, noise: 0.07, lp: 1200, sub: 1.1 },
+  fire:        { max: 4.4, base: 55,  range: 110, wave:'square',   vol: 0.16, noise: 0.07, lp: 1100, sub: 1.1 },
+  mixer:       { max: 4.2, base: 52,  range: 100, wave:'square',   vol: 0.16, noise: 0.07, lp: 1000, sub: 1.1 },
+  crane:       { max: 3.8, base: 50,  range: 90,  wave:'square',   vol: 0.15, noise: 0.06, lp: 900,  sub: 1.1 },
+  tram:        { max: 4.0, base: 90,  range: 120, wave:'sawtooth', vol: 0.07, noise: 0.09, lp: 1600, sub: 0.3 },
+};
+const ENGINE_DEFAULT = ENGINE_PROFILES.sedan;
+
+function engineProfile(){
+  const key = CARS[currentIndex] && CARS[currentIndex].key;
+  return ENGINE_PROFILES[key] || ENGINE_DEFAULT;
+}
+
+function registerWheel(grp){ carWheels.groups.push(grp); }
+
+/* GLB：按轮胎位置聚类重组轮子，返回可绕轮轴自转的轮 Group 列表 */
+function buildWheels(root){
+  const isTire = m => m && m.name === 'tire';
+  const isChrome = m => m && m.name === 'chrome';
+  const tires = [], chromes = [];
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const mm = Array.isArray(o.material) ? o.material : [o.material];
+    if (mm.some(isTire)) tires.push(o);
+    else if (mm.some(isChrome)) chromes.push(o);
+  });
+  if (!tires.length) return [];
+
+  const parent = tires[0].parent;
+  const centers = [];
+  tires.forEach(t => {
+    const p = t.position;
+    let c = centers.find(c => Math.abs(c.x - p.x) < 0.25 && Math.abs(c.z - p.z) < 0.25);
+    if (!c){ c = { x:p.x, y:p.y, z:p.z, n:0 }; centers.push(c); }
+    c.x += (p.x - c.x) / (c.n + 1); c.y += (p.y - c.y) / (c.n + 1); c.z += (p.z - c.z) / (c.n + 1); c.n++;
+  });
+
+  /* 先把轮 Group 全部挂好，再统一归集 Mesh，避免层级变化互相影响 */
+  const wheels = centers.map(c => {
+    const w = new THREE.Group();
+    w.position.set(c.x, c.y, c.z);
+    parent.add(w);
+    return w;
+  });
+
+  wheels.forEach((wheel, i) => {
+    const c = centers[i];
+    const members = [];
+    tires.forEach(t => {
+      if (Math.abs(t.position.x - c.x) < 0.25 && Math.abs(t.position.z - c.z) < 0.25) members.push(t);
+    });
+    chromes.forEach(ch => {
+      if (Math.hypot(ch.position.x - c.x, ch.position.y - c.y, ch.position.z - c.z) < 0.32) members.push(ch);
+    });
+    members.forEach(m => {
+      if (!m.isMesh) return;
+      m.parent.remove(m);
+      m.position.sub(wheel.position);
+      wheel.add(m);
+    });
+  });
+  return wheels;
+}
+
+/* 轻微饱和削波，让引擎更有“轰鸣”厚度 */
+function distortionCurve(amount){
+  const n = 256, curve = new Float32Array(n);
+  const k = amount;
+  for (let i = 0; i < n; i++){
+    const x = i * 2 / n - 1;
+    curve[i] = (3 + k) * x * 20 * (Math.PI / 180) / (Math.PI + k * Math.abs(x));
+  }
+  return curve;
+}
+
+function startWheelAudio(prof){
+  stopWheelAudio(true);
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+
+    const shaper = actx.createWaveShaper(); shaper.curve = distortionCurve(6); shaper.oversample = '2x';
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 1;
+
+    const osc = actx.createOscillator(); osc.type = prof.wave; osc.frequency.value = prof.base;
+    const osc2 = actx.createOscillator(); osc2.type = 'square'; osc2.frequency.value = prof.base * 2;
+    const sub = actx.createOscillator(); sub.type = 'sine'; sub.frequency.value = prof.base / 2;
+
+    const oscGain = actx.createGain(); oscGain.gain.setValueAtTime(0.0001, t);
+    oscGain.gain.exponentialRampToValueAtTime(prof.vol, t + 0.35);
+    const g2 = actx.createGain(); g2.gain.value = 0.3;
+    const subGain = actx.createGain(); subGain.gain.setValueAtTime(0.0001, t);
+    subGain.gain.exponentialRampToValueAtTime(prof.vol * prof.sub, t + 0.35);
+
+    osc.connect(shaper); osc2.connect(g2).connect(shaper);
+    shaper.connect(lp).connect(oscGain).connect(actx.destination);
+    sub.connect(subGain).connect(actx.destination);
+    osc.start(t); osc2.start(t); sub.start(t);
+
+    const n = actx.sampleRate;
+    const buf = actx.createBuffer(1, n, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const noise = actx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+    const nf = actx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 300; nf.Q.value = 0.8;
+    const ng = actx.createGain(); ng.gain.setValueAtTime(0.0001, t);
+    ng.gain.exponentialRampToValueAtTime(prof.noise, t + 0.35);
+    noise.connect(nf).connect(ng).connect(actx.destination);
+    noise.start(t);
+
+    wheelAudio = { prof, osc, osc2, sub, oscGain, subGain, lp, noise, nf, ng };
+  }catch(e){}
+}
+
+function stopWheelAudio(instant){
+  if (!wheelAudio) return;
+  const t = actx.currentTime;
+  try{
+    if (instant){ wheelAudio.osc.stop(); wheelAudio.osc2.stop(); wheelAudio.sub.stop(); wheelAudio.noise.stop(); }
+    else {
+      wheelAudio.oscGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      wheelAudio.subGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      wheelAudio.ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      const o = wheelAudio.osc, o2 = wheelAudio.osc2, s = wheelAudio.sub, n = wheelAudio.noise;
+      setTimeout(() => { try{ o.stop(); o2.stop(); s.stop(); n.stop(); }catch(e){} }, 350);
+    }
+  }catch(e){}
+  wheelAudio = null;
+}
+
+/* 引擎音高 / 音量 / 噪声随车轮转速联动：越快越高越响，加速时自然上扬轰鸣 */
+function updateWheelAudio(){
+  if (!wheelAudio) return;
+  const a = wheelAudio, p = a.prof, t = actx.currentTime;
+  const sp = Math.min(1, Math.abs(carWheels.speed) / p.max);
+  const base = p.base + sp * p.range;
+  a.osc.frequency.setTargetAtTime(base, t, 0.08);
+  a.osc2.frequency.setTargetAtTime(base * 2, t, 0.08);
+  a.sub.frequency.setTargetAtTime(base / 2, t, 0.08);
+  a.lp.frequency.setTargetAtTime(300 + sp * p.lp, t, 0.1);
+  a.oscGain.gain.setTargetAtTime(p.vol * (0.55 + sp * 0.45), t, 0.1);
+  a.subGain.gain.setTargetAtTime(p.vol * p.sub * (0.5 + sp * 0.5), t, 0.1);
+  a.nf.frequency.setTargetAtTime(300 + sp * 700, t, 0.1);
+  a.ng.gain.setTargetAtTime(p.noise * (0.5 + sp * 0.5), t, 0.1);
+}
+
+function updateWheels(dt){
+  const accelerating = carWheels.target > carWheels.speed;
+  const k = Math.min(1, dt * (accelerating ? 3.6 : 2.0));
+  carWheels.speed += (carWheels.target - carWheels.speed) * k;
+  if (carWheels.target === 0 && Math.abs(carWheels.speed) < 0.005) carWheels.speed = 0;
+  const w = carWheels.speed;
+  carWheels.groups.forEach(g => { g.rotation.z += w * dt; });
+
+  /* 车身保持平稳不颠簸；仅在停车后把姿态残留平滑回正 */
+  if (carGroup){
+    carGroup.position.y *= 0.8; carGroup.position.z *= 0.8; carGroup.rotation.x *= 0.8;
+    if (Math.abs(carGroup.position.y) < 1e-3) carGroup.position.y = 0;
+    if (Math.abs(carGroup.position.z) < 1e-3) carGroup.position.z = 0;
+    if (Math.abs(carGroup.rotation.x) < 1e-3) carGroup.rotation.x = 0;
+  }
+  updateRoad(dt);
+  updateWheelAudio();
+}
+
+function setWheels(on){
+  wheelsOn = on;
+  const prof = engineProfile();
+  carWheels.max = prof.max;
+  carWheels.target = on ? prof.max : 0;
+  if (on) startWheelAudio(prof); else stopWheelAudio(false);
+  syncPartBtn();
+}
 
 function buildCarModel(cfg, paintHex){
   const g = new THREE.Group();
@@ -847,7 +1144,9 @@ function buildCarModel(cfg, paintHex){
   const wz = (cfg.track !== undefined) ? cfg.track : (cfg.W/2 - 0.02);
   cfg.axles.forEach(x => {
     [-1, 1].forEach(s => {
-      g.add(makeWheel(x, s * wz, cfg.wheelR, cfg.wheelW));
+      const w = makeWheel(x, s * wz, cfg.wheelR, cfg.wheelW);
+      g.add(w);
+      registerWheel(w);
       /* 轮拱：轮子上方的一道深色弧线，让轮子"嵌"进车身 */
       if (cfg.noArch) return;
       const arch = new THREE.Mesh(
@@ -869,10 +1168,12 @@ function buildCarModel(cfg, paintHex){
       const hl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.30), headMat);
       hl.position.set(frontX - 0.05, cfg.lightY, s * lz);
       g.add(hl);
+      registerLightMesh(hl, 'head');
 
       const tl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.11, 0.30), tailMat);
       tl.position.set(rearX + 0.05, cfg.lightY + 0.05, s * lz);
       g.add(tl);
+      registerLightMesh(tl, 'tail');
     });
     if (cfg.W > 1.4){
       const grille = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, cfg.W * 0.44), darkMat);
@@ -1004,6 +1305,8 @@ function partDef(name){
 }
 
 const GROUPS = {
+  light: { ico:'💡', off:'开车灯',   on:'关车灯'   },
+  wheel: { ico:'🛞', off:'转车轮',   on:'停车轮'   },
   door:  { ico:'🚪', off:'开车门',   on:'关车门'   },
   hood:  { ico:'🔧', off:'开前备箱', on:'关前备箱' },
   trunk: { ico:'🧳', off:'开后备箱', on:'关后备箱' },
@@ -1017,7 +1320,7 @@ const GROUPS = {
   gate:  { ico:'📦', off:'放平尾门', on:'关尾门'   },
   gateup:{ ico:'🚪', off:'掀开尾门', on:'关尾门'   },
 };
-const GROUP_ORDER = ['door', 'hood', 'trunk', 'locker', 'ladder', 'drum', 'chute', 'swing', 'dig', 'crane', 'gate', 'gateup'];
+const GROUP_ORDER = ['light', 'wheel', 'door', 'hood', 'trunk', 'locker', 'ladder', 'drum', 'chute', 'swing', 'dig', 'crane', 'gate', 'gateup'];
 let carParts = [];
 const partBar = document.getElementById('partBar');
 
@@ -1049,9 +1352,39 @@ function clack(open){
   } catch(e){}
 }
 
+/* 车灯开关：一声清脆的“嗒” + 通电轻嗡（开灯上扬、关灯下坠），纯合成无需音频文件 */
+function lightSfx(on){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+
+    const n = Math.ceil(actx.sampleRate * 0.04);
+    const buf = actx.createBuffer(1, n, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 8);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = on ? 3200 : 2200; bp.Q.value = 1.4;
+    const ng = actx.createGain(); ng.gain.value = 0.18;
+    src.connect(bp).connect(ng).connect(actx.destination); src.start(t);
+
+    const o = actx.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(on ? 220 : 440, t);
+    o.frequency.exponentialRampToValueAtTime(on ? 660 : 180, t + 0.12);
+    const og = actx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.exponentialRampToValueAtTime(0.10, t + 0.015);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    o.connect(og).connect(actx.destination); o.start(t); o.stop(t + 0.16);
+  } catch(e){}
+}
+
 function renderPartBtns(){
-  const groups = [...new Set(carParts.map(p => p.group))]
-    .sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
+  const groups = [...new Set(carParts.map(p => p.group))];
+  if (carLights.head.length || carLights.tail.length) groups.push('light');
+  if (carWheels.groups.length) groups.push('wheel');
+  groups.sort((a, b) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
   partBar.innerHTML = '';
   groups.forEach(g => {
     const b = document.createElement('button');
@@ -1110,6 +1443,16 @@ function updateParts(dt){
 }
 
 function toggleParts(group, quiet){
+  if (group === 'light'){
+    setLights(!lightsOn);
+    if (!quiet) lightSfx(lightsOn);
+    return;
+  }
+  if (group === 'wheel'){
+    setWheels(!wheelsOn);
+    if (!quiet) clack(wheelsOn);
+    return;
+  }
   const list = carParts.filter(p => p.group === group);
   if (!list.length) return;
   const toOpen = !list.every(p => p.target !== 0);
@@ -1124,6 +1467,18 @@ function toggleParts(group, quiet){
 
 function syncPartBtn(){
   partBar.querySelectorAll('.chip').forEach(b => {
+    if (b.dataset.g === 'light'){
+      b.classList.toggle('on', lightsOn);
+      const ll = b.querySelector('span:last-child');
+      if (ll) ll.textContent = lightsOn ? GROUPS.light.on : GROUPS.light.off;
+      return;
+    }
+    if (b.dataset.g === 'wheel'){
+      b.classList.toggle('on', wheelsOn);
+      const wl = b.querySelector('span:last-child');
+      if (wl) wl.textContent = wheelsOn ? GROUPS.wheel.on : GROUPS.wheel.off;
+      return;
+    }
     const list = carParts.filter(p => p.group === b.dataset.g);
     const on = list.length > 0 && list.every(p => p.target !== 0);
     b.classList.toggle('on', on);
@@ -1147,7 +1502,6 @@ let spin = true;
 let dragging = false;
 let lastX = 0, lastY = 0;
 let currentIndex = 0;
-let paintIndex = -1;
 const PAINTS = [
   { hex:'#2f6fd0', name:'海风蓝' },
   { hex:'#e63946', name:'火焰红' },
@@ -1159,6 +1513,10 @@ const PAINTS = [
 ];
 let currentHex = '#2f6fd0';   // 车漆当前显示的颜色（含车型自带的颜色）
 
+/* 每台车自己换过的颜色，只记在内存里：换 A 车不动 B 车，刷新后回到各自的默认色 */
+const paintOf = new Map();    // car.key -> hex
+function carHex(cfg){ return paintOf.get(cfg.key) || cfg.color; }
+
 function disposeGroup(obj){
   obj.traverse(o => {
     if (o.geometry) o.geometry.dispose();
@@ -1169,6 +1527,10 @@ function disposeGroup(obj){
 function clearCar(){
   carParts = [];
   glbPaintMats = [];
+  carLights = { head: [], tail: [], spots: [], glows: [], mats: new Set() };
+  stopWheelAudio(true);
+  carWheels = { groups: [], speed: 0, target: 0, max: 6.4, phase: 0 };
+  wheelsOn = false;
   currentPaint = null;
   partBar.classList.remove('on');
   if (carGroup){ scene.remove(carGroup); disposeGroup(carGroup); carGroup = null; }
@@ -1205,7 +1567,7 @@ function selectCar(index){
   const cfg = CARS[index];
   clearCar();
 
-  const hex = paintIndex < 0 ? cfg.color : PAINTS[paintIndex].hex;
+  const hex = carHex(cfg);
   currentHex = hex;
   syncColorDot();
   const token = ++loadToken;
@@ -1215,7 +1577,7 @@ function selectCar(index){
     gltfLoader.load(cfg.model, (gltf) => {
       if (token !== loadToken){ return; }
       const inner = gltf.scene;
-      const liveHex = paintIndex < 0 ? cfg.color : PAINTS[paintIndex].hex;  // 载入期间点了换色也算数
+      const liveHex = carHex(cfg);   // 载入期间点了换色也算数（颜色存在这台车自己身上）
       if (cfg.yaw) inner.rotation.y = cfg.yaw;   // 挖掘机建模朝 +X，转过来和其它车同向
       inner.rotation.y = Math.PI;                 // Blender 里车头朝 -x，转 180° 对齐展台
       inner.traverse((o) => {
@@ -1239,14 +1601,22 @@ function selectCar(index){
           }
           if (o.material && 'metalness' in o.material) o.material.metalness = Math.min(o.material.metalness, 0.45);
         });
+        const matNames = mats.map(m => (m && m.name) || '');
+        if (matNames.includes('lamp')) registerLightMesh(o, 'head');
+        else if (matNames.some(n => n === 'tail' || /^tail\./.test(n))) registerLightMesh(o, 'tail');
       });
       carGroup.add(inner);
+      attachLightFx(inner, true);
+      buildWheels(inner).forEach(g => registerWheel(g));
+      setLights(lightsOn);
       bindCarParts(inner);
     }, undefined, (err) => { console.warn('GLB 载入失败', err); });
   } else {
     carGroup = buildCarModel(cfg, hex);
     carGroup.rotation.y = 0;
     scene.add(carGroup);
+    attachLightFx(carGroup, false);
+    setLights(lightsOn);
   }
 
   const frontX = Math.max(...cfg.points.map(p => p[0]));
@@ -1404,14 +1774,14 @@ function similarHex(a, b){
   return Math.abs(r1-r2) + Math.abs(g1-g2) + Math.abs(b1-b2) < 60;
 }
 
-/* 从当前颜色往后找第一个明显不同的颜色 */
-function nextPaintIndex(){
-  let i = paintIndex;
-  for (let k = 0; k < PAINTS.length; k++){
-    i = (i + 1) % PAINTS.length;
-    if (!similarHex(PAINTS[i].hex, currentHex)) return i;
+/* 从当前颜色往后找第一个明显不同的颜色（每种车型各自独立循环） */
+function nextPaintIndex(fromHex){
+  const start = PAINTS.findIndex(p => similarHex(p.hex, fromHex));
+  for (let k = 1; k <= PAINTS.length; k++){
+    const i = (start + k + PAINTS.length) % PAINTS.length;
+    if (!similarHex(PAINTS[i].hex, fromHex)) return i;
   }
-  return i;
+  return 0;
 }
 
 const colorDot = document.getElementById('colorDot');
@@ -1432,13 +1802,15 @@ function showPaintToast(name){
 
 const btnColor = document.getElementById('btnColor');
 btnColor.addEventListener('click', () => {
-  paintIndex = nextPaintIndex();
-  const p = PAINTS[paintIndex];
+  const cfg = CARS[currentIndex];
+  const i = nextPaintIndex(carHex(cfg));   // 以这台车现在的颜色为起点
+  const p = PAINTS[i];
+  paintOf.set(cfg.key, p.hex);             // 只记在这台车身上
   applyPaint(p.hex);
   showPaintToast(p.name);
   btnColor.classList.add('pop');
   setTimeout(() => btnColor.classList.remove('pop'), 220);
-  // 模型还在下载时点也没关系：载入时会用 paintIndex 上色
+  // 模型还在下载时点也没关系：载入时会读这台车自己的颜色
 });
 syncColorDot();
 
@@ -1583,6 +1955,7 @@ updateShift();
 function tick(){
   const dt = Math.min(clock.getDelta(), 0.05);
   updateParts(dt);
+  updateWheels(dt);
 
   if (spin && carGroup && !dragging) carGroup.rotation.y += dt * 0.32;
 
